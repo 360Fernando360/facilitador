@@ -1499,16 +1499,17 @@ function generate(){
         lines.push(`FMP${b}${card}/${val}*Z${auth}*MSPL${String(p).padStart(2,'0')}X${ot}X${mspl}//${res.toFixed(2)}`);
       }
    } else {
+       const sufixoOb = g === 'GALILEO' && (cia === 'AF' || cia === 'KL') ? '/-OB' : '';
       if(forma==='FATURADO_CARTAO'){
         const saldoIndividual=money((fare+tax)-faturadoIndividual);
         const parcelaIndividual=money(saldoIndividual/p);
         const saldoAposPrimeira=money(saldoIndividual-parcelaIndividual);
-        lines.push(`INVOICE$${faturadoIndividual.toFixed(2)}\n${b}${card}*D${val}*A${auth}$${parcelaIndividual.toFixed(2)}\nMSCCPL${String(p).padStart(2,'0')}X${ot}X${mspl}$${saldoAposPrimeira.toFixed(2)}`);
+        lines.push(`INVOICE$${faturadoIndividual.toFixed(2)}\n${b}${card}*D${val}*A${auth}$${parcelaIndividual.toFixed(2)}${sufixoOb}\nMSCCPL${String(p).padStart(2,'0')}X${ot}X${mspl}$${saldoAposPrimeira.toFixed(2)}`);
       } else {
         const parcelaSemTaxa=money(fare/p);
         const parcelaComTaxa=money(parcelaSemTaxa+tax);
         const saldoAposPrimeira=money((fare+tax)-parcelaComTaxa);
-        lines.push(`${b}${card}*D${val}*A${auth}$${parcelaComTaxa.toFixed(2)}\nMSCCPL${String(p).padStart(2,'0')}X${ot}X${msplGalileoCartao}$${saldoAposPrimeira.toFixed(2)}`);
+        lines.push(`${b}${card}*D${val}*A${auth}$${parcelaComTaxa.toFixed(2)}${sufixoOb}\nMSCCPL${String(p).padStart(2,'0')}X${ot}X${msplGalileoCartao}$${saldoAposPrimeira.toFixed(2)}`);
       }
    }
  });
