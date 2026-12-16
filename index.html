@@ -53,9 +53,10 @@ input,select{width:100%;height:42px;border:1px solid var(--line);border-radius:9
 .admin-heading{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:20px}.admin-heading p{margin-bottom:0}
 .admin-form{display:grid;grid-template-columns:1.2fr 1.4fr .8fr auto;gap:12px;align-items:end;padding:18px;background:white;border:1px solid var(--line);border-radius:12px}.admin-form .field{margin:0}.admin-form .btn{height:42px}
 .admin-message{min-height:20px;margin:12px 0 0;font-size:13px;font-weight:700}.admin-message.error{color:var(--red)}.admin-message.success{color:var(--green)}
-.member-list{margin-top:20px;display:grid;gap:9px}.member-row{display:grid;grid-template-columns:1.1fr 1.4fr .7fr .7fr auto;gap:12px;align-items:center;padding:13px 15px;background:white;border:1px solid var(--line);border-radius:10px}.member-row.inactive{background:#f8fafc;opacity:.78}.member-name{font-weight:800;color:var(--navy)}.role-badge,.member-status{justify-self:start;padding:5px 9px;border-radius:999px;background:#e2e8f0;font-size:11px;font-weight:800;text-transform:uppercase}.role-badge.admin{background:#dbeafe;color:#1d4ed8}.member-status.active{background:#dcfce7;color:#166534}.member-status.inactive{background:#fee2e2;color:#991b1b}.member-state-action{padding:7px 10px;font-size:12px}.empty-members{text-align:center;padding:22px;color:var(--muted)}
+.member-list{margin-top:20px;display:grid;gap:9px}.member-row{display:grid;grid-template-columns:1.1fr 1.4fr .7fr .7fr auto auto;gap:12px;align-items:center;padding:13px 15px;background:white;border:1px solid var(--line);border-radius:10px}.member-row.inactive{background:#f8fafc;opacity:.78}.member-name{font-weight:800;color:var(--navy)}.role-badge,.member-status{justify-self:start;padding:5px 9px;border-radius:999px;background:#e2e8f0;font-size:11px;font-weight:800;text-transform:uppercase}.role-badge.admin{background:#dbeafe;color:#1d4ed8}.member-status.active{background:#dcfce7;color:#166534}.member-status.inactive{background:#fee2e2;color:#991b1b}.member-state-action,.member-permissions-action{padding:7px 10px;font-size:12px}.empty-members{text-align:center;padding:22px;color:var(--muted)}
 .role-badge.manager{background:#fef3c7;color:#92400e}
 .usage-panel{margin-top:24px;padding-top:22px;border-top:1px solid #bfdbfe}.usage-heading{display:flex;justify-content:space-between;gap:14px;align-items:center;margin-bottom:14px}.usage-heading h3{margin:0;color:var(--navy)}.usage-heading p{margin:4px 0 0}.usage-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.usage-stat{background:white;border:1px solid var(--line);border-radius:11px;padding:14px}.usage-stat span{display:block;color:var(--muted);font-size:12px;font-weight:700}.usage-stat strong{display:block;color:var(--navy);font-size:22px;margin-top:5px}.usage-table-wrap{overflow-x:auto;background:white;border:1px solid var(--line);border-radius:11px}.usage-table{width:100%;border-collapse:collapse;min-width:760px}.usage-table th,.usage-table td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);font-size:13px}.usage-table th{background:#f8fafc;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.usage-table tr:last-child td{border-bottom:0}.presence{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12px}.presence::before{content:'';width:8px;height:8px;border-radius:50%;background:#94a3b8}.presence.online{color:#15803d}.presence.online::before{background:#22c55e;box-shadow:0 0 0 3px #dcfce7}.usage-empty{text-align:center!important;color:var(--muted);padding:22px!important}
+.module-usage-section{margin-top:16px}.module-usage-section h4{margin:0 0 8px;color:var(--navy)}.permission-dialog{width:min(560px,calc(100% - 28px));border:0;border-radius:14px;padding:0;box-shadow:0 24px 80px #0f172a55;color:var(--text)}.permission-dialog::backdrop{background:#0f172a99}.permission-dialog form{padding:20px}.permission-dialog-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px}.permission-dialog-head h2{color:var(--navy);margin-bottom:4px}.permission-dialog-close{border:0;background:transparent;color:var(--muted);font-size:24px;cursor:pointer}.permission-list{display:grid;gap:8px}.permission-item{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:9px}.permission-item strong{display:block;color:var(--navy);font-size:13px}.permission-item small{display:block;color:var(--muted);margin-top:3px}.permission-item input{width:18px;height:18px}.permission-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.permission-message{min-height:18px;margin-top:10px;font-size:12px;font-weight:700}.permission-message.error{color:var(--red)}.permission-message.success{color:var(--green)}
 .module-nav{background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:5px;padding:10px max(18px,calc((100% - 1150px)/2));overflow-x:auto;position:sticky;top:0;z-index:10}.nav-button{white-space:nowrap;border:0;background:transparent;color:var(--muted);padding:10px 13px;border-radius:9px;font-weight:700;cursor:pointer}.nav-button:hover{background:#f1f5f9;color:var(--navy)}.nav-button.active{background:#dbeafe;color:#1d4ed8}.nav-exchange{display:grid;grid-template-columns:auto auto;column-gap:7px;margin-left:auto;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;white-space:nowrap;font-size:12px;color:var(--muted)}.nav-exchange strong{font-size:13px;color:var(--navy)}.nav-exchange small{grid-column:1/-1;font-size:9px;color:var(--muted);text-align:right}
 .welcome-hero{background:linear-gradient(135deg,#0f172a,#1e3a5f);color:white;border-radius:18px;padding:30px;margin-bottom:18px;display:flex;justify-content:space-between;gap:20px;align-items:center}.welcome-hero h1{margin-bottom:8px}.welcome-hero p{margin:0;color:#cbd5e1}.welcome-date{background:#ffffff12;border:1px solid #ffffff26;border-radius:12px;padding:12px 15px;white-space:nowrap;text-align:center}
 .module-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px}.module-card{border:1px solid var(--line);background:white;border-radius:13px;padding:18px;text-align:left;cursor:pointer;min-height:115px;transition:transform .15s,border-color .15s,box-shadow .15s}.module-card:hover{transform:translateY(-2px);border-color:#93c5fd;box-shadow:0 10px 25px #0f172a12}.module-icon{display:block;font-size:23px;margin-bottom:13px}.module-card strong{display:block;color:var(--navy)}.module-card small{display:block;color:var(--muted);margin-top:5px}
@@ -165,8 +166,12 @@ input,select{width:100%;height:42px;border:1px solid var(--line);border-radius:9
 <div class="usage-heading"><div><h3>Uso do sistema</h3><p class="muted small">Presença e uso aproximado. Nenhum conteúdo digitado é registrado.</p></div><button class="btn secondary" type="button" onclick="loadActivityDashboard()">Atualizar</button></div>
 <div class="usage-stats"><div class="usage-stat"><span>Ativos agora</span><strong id="usageOnline">—</strong></div><div class="usage-stat"><span>Acessos hoje</span><strong id="usageAccesses">—</strong></div><div class="usage-stat"><span>Tempo de uso hoje</span><strong id="usageTime">—</strong></div></div>
 <div class="usage-table-wrap"><table class="usage-table"><thead><tr><th>Usuário</th><th>Status</th><th>Área atual</th><th>Última atividade</th><th>Acessos hoje</th><th>Tempo hoje</th></tr></thead><tbody id="usageTableBody"><tr><td class="usage-empty" colspan="6">Carregando medição...</td></tr></tbody></table></div>
+<div class="module-usage-section"><h4>Uso por módulo — últimos 30 dias</h4><div class="usage-table-wrap"><table class="usage-table"><thead><tr><th>Módulo</th><th>Usuários únicos</th><th>Aberturas</th><th>Tempo ativo</th><th>Último uso</th></tr></thead><tbody id="moduleUsageTableBody"><tr><td class="usage-empty" colspan="5">Carregando medição...</td></tr></tbody></table></div></div>
+<div class="module-usage-section"><h4>Mapeamento por usuário — últimos 30 dias</h4><div class="usage-table-wrap"><table class="usage-table"><thead><tr><th>Usuário</th><th>Módulo</th><th>Aberturas</th><th>Tempo ativo</th><th>Último uso</th></tr></thead><tbody id="userModuleUsageTableBody"><tr><td class="usage-empty" colspan="5">Carregando medição...</td></tr></tbody></table></div></div>
 </div>
 </section>
+
+<dialog id="modulePermissionDialog" class="permission-dialog"><form method="dialog" onsubmit="saveModulePermissions(event)"><div class="permission-dialog-head"><div><h2>Permissões de módulos</h2><p id="modulePermissionUser" class="muted small"></p></div><button class="permission-dialog-close" type="button" onclick="closeModulePermissions()" aria-label="Fechar">×</button></div><input id="modulePermissionUserId" type="hidden"><div id="modulePermissionList" class="permission-list"></div><div id="modulePermissionMessage" class="permission-message" role="status" aria-live="polite"></div><div class="permission-actions"><button class="btn secondary" type="button" onclick="closeModulePermissions()">Cancelar</button><button id="modulePermissionSave" class="btn primary" type="submit">Salvar permissões</button></div></form></dialog>
 
 <section id="page-home" class="app-page">
 <div class="welcome-hero"><div><h1>Olá, <span id="welcomeName">colaborador</span>!</h1><p>Bem-vindo ao portal da sua equipe. Confira os avisos e acesse os módulos abaixo.</p></div><div id="welcomeDate" class="welcome-date"></div></div>
@@ -520,6 +525,15 @@ const dailySessionChannel=typeof BroadcastChannel==='function'?new BroadcastChan
 let adminActivityRefreshId=null;
 let activityTrackingAvailable=true;
 let organizationMembersCache=[];
+const FACILITATOR_MODULES=[
+ {key:'accesses',label:'Meus Acessos',description:'Credenciais pessoais'},
+ {key:'emissao',label:'Emissão',description:'Gerador de comandos GDS'},
+ {key:'inter',label:'Atendimento Internacional',description:'Operações internacionais'},
+ {key:'nacional',label:'Atendimento Nacional',description:'Operações domésticas'},
+ {key:'comercial',label:'Comercial',description:'Consulta de clientes'}
+];
+const FACILITATOR_MODULE_KEYS=new Set(FACILITATOR_MODULES.map(module=>module.key));
+let currentModulePermissions=new Map(FACILITATOR_MODULES.map(module=>[module.key,true]));
 let calendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 let dashboardEventDates=new Set();
 
@@ -544,13 +558,15 @@ function clearDailySessionTimer(){
 }
 function clearAuthenticatedSessionData(){
  stopActivityTracking();clearDailySessionTimer();window.MyAccesses?.reset();window.CustomerSearch?.reset();window.QuotationBuilder?.reset();window.InternationalFareProfiles?.reset();
- currentMembership=null;currentUserId=null;organizationMembersCache=[];
+ currentMembership=null;currentUserId=null;organizationMembersCache=[];currentModulePermissions=new Map(FACILITATOR_MODULES.map(module=>[module.key,true]));
  document.getElementById('companyName').textContent='';
  renderWelcomeName({});
  document.getElementById('adminButton').classList.add('hidden');
  document.getElementById('page-admin').classList.add('hidden');
  document.getElementById('memberList')?.replaceChildren();
  document.getElementById('usageTableBody')?.replaceChildren();
+ document.getElementById('moduleUsageTableBody')?.replaceChildren();
+ document.getElementById('userModuleUsageTableBody')?.replaceChildren();
 }
 function broadcastSessionEnd(reason){
  const event={type:'session-ended',reason,at:Date.now()};
@@ -702,6 +718,23 @@ async function loadSessionMembership(userId){
  if(result.data)result.data.is_active=true;
  return result;
 }
+async function loadCurrentModulePermissions(){
+ currentModulePermissions=new Map(FACILITATOR_MODULES.map(module=>[module.key,true]));
+ if(!currentMembership||currentMembership.role==='admin')return;
+ const {data,error}=await supabaseClient.from('member_module_permissions').select('module_key,is_allowed').eq('organization_id',currentMembership.organization_id).eq('user_id',currentUserId);
+ if(error){console.info('Permissões por módulo ainda não estão disponíveis; mantendo acesso compatível.');return}
+ (data||[]).forEach(permission=>{if(FACILITATOR_MODULE_KEYS.has(permission.module_key))currentModulePermissions.set(permission.module_key,permission.is_allowed)});
+}
+function isModuleAllowed(page){
+ if(!FACILITATOR_MODULE_KEYS.has(page)||currentMembership?.role==='admin')return true;
+ return currentModulePermissions.get(page)!==false;
+}
+function applyModuleVisibility(){
+ FACILITATOR_MODULES.forEach(module=>{
+   const hidden=!isModuleAllowed(module.key);
+   document.querySelectorAll(`.nav-button[data-page="${module.key}"],.module-card[onclick="showPage('${module.key}')"]`).forEach(element=>element.classList.toggle('hidden',hidden));
+ });
+}
 async function applySession(session){
  if(!session){clearAuthenticatedSessionData();showScreen('login');return}
  if(!(await validateDailySession(session)))return;
@@ -721,6 +754,8 @@ async function applySession(session){
  if(currentMembership?.organization_id!==membership.organization_id){window.CustomerSearch?.reset();window.QuotationBuilder?.reset()}
  currentMembership=membership;
  currentUserId=session.user.id;
+ await loadCurrentModulePermissions();
+ applyModuleVisibility();
  document.getElementById('companyName').textContent=membership.organization.name;
  renderWelcomeName(membership);
  document.getElementById('adminButton').classList.toggle('hidden',membership.role!=='admin');
@@ -970,6 +1005,7 @@ document.addEventListener('visibilitychange',async()=>{
 });
 async function showPage(page,validateMembership=true){
  if(page==='admin'&&currentMembership?.role!=='admin')return;
+ if(!isModuleAllowed(page)){alert('Este módulo não está liberado para o seu usuário. Procure um administrador.');if(currentAppPage!=='home')return showPage('home',validateMembership);return}
  if(validateMembership&&currentMembership&&!(await validateCurrentDailySession()))return;
  if(validateMembership&&currentMembership&&!(await validateActiveMembership()))return;
  if(currentAppPage==='accesses'&&page!=='accesses')window.MyAccesses?.leave();
@@ -1013,9 +1049,43 @@ function renderMembers(members){
    const email=document.createElement('div');email.className='muted';email.textContent=member.email||'E-mail não informado';
    const role=document.createElement('span');role.className=`role-badge ${member.role}`;role.textContent=member.role==='admin'?'Administrador':member.role==='manager'?'Gestor':'Colaborador';
    const status=document.createElement('span');status.className=`member-status ${member.is_active?'active':'inactive'}`;status.textContent=member.is_active?'Ativo':'Desativado';
+   const permissions=document.createElement('button');permissions.type='button';permissions.className='btn secondary member-permissions-action';permissions.textContent=member.role==='admin'?'Acesso total':'Módulos';permissions.disabled=member.role==='admin';permissions.title=member.role==='admin'?'Administradores possuem acesso a todos os módulos':'Definir módulos liberados';permissions.onclick=()=>openModulePermissions(member);
    const action=document.createElement('button');action.type='button';action.className=`btn ${member.is_active?'danger':'secondary'} member-state-action`;action.textContent=member.is_active?'Desativar':'Reativar';action.disabled=member.user_id===currentUserId&&member.is_active;action.title=action.disabled?'Você não pode desativar sua própria conta':'';action.onclick=()=>setMemberActive(member,!member.is_active,action);
-   row.append(name,email,role,status,action);list.appendChild(row);
+   row.append(name,email,role,status,permissions,action);list.appendChild(row);
  });
+}
+function setModulePermissionMessage(message,type=''){
+ const element=document.getElementById('modulePermissionMessage');element.textContent=message;element.className=`permission-message ${type}`.trim();
+}
+async function openModulePermissions(member){
+ if(currentMembership?.role!=='admin'||member.role==='admin')return;
+ const dialog=document.getElementById('modulePermissionDialog'),list=document.getElementById('modulePermissionList');
+ document.getElementById('modulePermissionUserId').value=member.user_id;
+ document.getElementById('modulePermissionUser').textContent=`${member.full_name||'Usuário'} · ${member.email||'E-mail não informado'}`;
+ list.innerHTML='<div class="empty-members">Carregando permissões...</div>';setModulePermissionMessage('');dialog.showModal();
+ const {data,error}=await supabaseClient.from('member_module_permissions').select('module_key,is_allowed').eq('organization_id',currentMembership.organization_id).eq('user_id',member.user_id);
+ if(error){list.innerHTML='<div class="empty-members">Execute a atualização do banco para gerenciar os módulos.</div>';document.getElementById('modulePermissionSave').disabled=true;return}
+ document.getElementById('modulePermissionSave').disabled=false;
+ const permissions=new Map((data||[]).map(item=>[item.module_key,item.is_allowed]));list.replaceChildren();
+ FACILITATOR_MODULES.forEach(module=>{
+   const label=document.createElement('label');label.className='permission-item';
+   const text=document.createElement('span'),name=document.createElement('strong'),description=document.createElement('small'),input=document.createElement('input');
+   name.textContent=module.label;description.textContent=module.description;text.append(name,description);
+   input.type='checkbox';input.name='modulePermission';input.value=module.key;input.checked=permissions.get(module.key)!==false;
+   label.append(text,input);list.appendChild(label);
+ });
+}
+function closeModulePermissions(){document.getElementById('modulePermissionDialog').close()}
+async function saveModulePermissions(event){
+ event.preventDefault();if(currentMembership?.role!=='admin')return;
+ const userId=document.getElementById('modulePermissionUserId').value,button=document.getElementById('modulePermissionSave');
+ const inputs=[...document.querySelectorAll('#modulePermissionList input[name="modulePermission"]')];
+ if(!userId||inputs.length!==FACILITATOR_MODULES.length)return;
+ button.disabled=true;button.textContent='Salvando...';setModulePermissionMessage('');
+ const rows=inputs.map(input=>({organization_id:currentMembership.organization_id,user_id:userId,module_key:input.value,is_allowed:input.checked,updated_by:currentUserId,updated_at:new Date().toISOString()}));
+ const {error}=await supabaseClient.from('member_module_permissions').upsert(rows,{onConflict:'organization_id,user_id,module_key'});
+ if(error){setModulePermissionMessage('Não foi possível salvar as permissões. Verifique a atualização do banco.','error');button.disabled=false;button.textContent='Salvar permissões';return}
+ setModulePermissionMessage('Permissões salvas. Elas serão aplicadas no próximo acesso do usuário.','success');button.disabled=false;button.textContent='Salvar permissões';
 }
 async function setMemberActive(member,isActive,button){
  if(currentMembership?.role!=='admin')return;
@@ -1030,6 +1100,7 @@ async function setMemberActive(member,isActive,button){
  }catch(error){setInviteMessage(error.message||'Não foi possível alterar a situação do colaborador.','error');button.disabled=false}
 }
 function localDateKey(){const date=new Date(),pad=value=>String(value).padStart(2,'0');return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`}
+function localDateDaysAgoKey(days){const date=new Date();date.setDate(date.getDate()-days);const pad=value=>String(value).padStart(2,'0');return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`}
 function formatUsageTime(seconds){
  const total=Math.max(0,Number(seconds)||0),hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60);
  if(hours)return `${hours}h ${minutes}min`;
@@ -1041,9 +1112,10 @@ async function loadActivityDashboard(){
  const body=document.getElementById('usageTableBody');
  if(!organizationMembersCache.length){body.innerHTML='<tr><td class="usage-empty" colspan="6">Carregando medição...</td></tr>';return}
  const organizationId=currentMembership.organization_id;
- const [activityResult,usageResult]=await Promise.all([
+ const [activityResult,usageResult,moduleUsageResult]=await Promise.all([
    supabaseClient.from('user_activity').select('user_id,current_page,last_seen_at').eq('organization_id',organizationId),
-   supabaseClient.from('user_daily_usage').select('user_id,access_count,active_seconds,last_seen_at').eq('organization_id',organizationId).eq('usage_date',localDateKey())
+   supabaseClient.from('user_daily_usage').select('user_id,access_count,active_seconds,last_seen_at').eq('organization_id',organizationId).eq('usage_date',localDateKey()),
+   supabaseClient.rpc('get_module_usage_summary',{start_date:localDateDaysAgoKey(29)})
  ]);
  if(activityResult.error||usageResult.error){body.innerHTML='<tr><td class="usage-empty" colspan="6">Execute o SQL atualizado no Supabase para ativar a medição.</td></tr>';return}
  const activityByUser=new Map((activityResult.data||[]).map(item=>[item.user_id,item]));
@@ -1064,6 +1136,28 @@ async function loadActivityDashboard(){
  document.getElementById('usageOnline').textContent=String(onlineCount);
  document.getElementById('usageAccesses').textContent=String(totalAccesses);
  document.getElementById('usageTime').textContent=formatUsageTime(totalSeconds);
+ renderModuleUsageDashboard(moduleUsageResult);
+}
+function renderModuleUsageDashboard(result){
+ const moduleBody=document.getElementById('moduleUsageTableBody'),userBody=document.getElementById('userModuleUsageTableBody');
+ if(result.error){moduleBody.innerHTML='<tr><td class="usage-empty" colspan="5">Execute a atualização do banco para ativar o uso por módulo.</td></tr>';userBody.innerHTML='<tr><td class="usage-empty" colspan="5">Medição por módulo ainda indisponível.</td></tr>';return}
+ const rows=(result.data||[]).filter(item=>FACILITATOR_MODULE_KEYS.has(item.module_key));
+ const byModule=new Map(),byUserModule=new Map();
+ rows.forEach(item=>{
+   const moduleSummary=byModule.get(item.module_key)||{users:new Set(),opens:0,seconds:0,last:null};
+   moduleSummary.users.add(item.user_id);moduleSummary.opens+=Number(item.open_count)||0;moduleSummary.seconds+=Number(item.active_seconds)||0;if(!moduleSummary.last||item.last_used_at>moduleSummary.last)moduleSummary.last=item.last_used_at;byModule.set(item.module_key,moduleSummary);
+   const key=`${item.user_id}:${item.module_key}`,userSummary=byUserModule.get(key)||{userId:item.user_id,moduleKey:item.module_key,opens:0,seconds:0,last:null};
+   userSummary.opens+=Number(item.open_count)||0;userSummary.seconds+=Number(item.active_seconds)||0;if(!userSummary.last||item.last_used_at>userSummary.last)userSummary.last=item.last_used_at;byUserModule.set(key,userSummary);
+ });
+ moduleBody.replaceChildren();
+ FACILITATOR_MODULES.forEach(module=>{
+   const summary=byModule.get(module.key)||{users:new Set(),opens:0,seconds:0,last:null},row=document.createElement('tr');
+   [module.label,String(summary.users.size),String(summary.opens),formatUsageTime(summary.seconds),formatLastActivity(summary.last)].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.appendChild(cell)});moduleBody.appendChild(row);
+ });
+ const membersById=new Map(organizationMembersCache.map(member=>[member.user_id,member]));
+ const details=[...byUserModule.values()].sort((a,b)=>b.opens-a.opens);userBody.replaceChildren();
+ if(!details.length){userBody.innerHTML='<tr><td class="usage-empty" colspan="5">Nenhum uso de módulo registrado no período.</td></tr>';return}
+ details.forEach(summary=>{const member=membersById.get(summary.userId),module=FACILITATOR_MODULES.find(item=>item.key===summary.moduleKey),row=document.createElement('tr');[member?.full_name||member?.email||'Usuário',module?.label||summary.moduleKey,String(summary.opens),formatUsageTime(summary.seconds),formatLastActivity(summary.last)].forEach(value=>{const cell=document.createElement('td');cell.textContent=value;row.appendChild(cell)});userBody.appendChild(row)});
 }
 async function loadMembers(){
  if(currentMembership?.role!=='admin')return;
