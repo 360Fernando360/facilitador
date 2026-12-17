@@ -81,7 +81,10 @@
 
   const MONTHS = Object.freeze({ JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 });
   const MONTH_LABELS = Object.freeze(['jan.','fev.','mar.','abr.','mai.','jun.','jul.','ago.','set.','out.','nov.','dez.']);
-  const AIRPORT_NAMES = Object.freeze({ GRU:'São Paulo',CGH:'São Paulo',VCP:'Campinas',MIA:'Miami',LAX:'Los Angeles',DFW:'Dallas',JFK:'Nova York',EWR:'Nova York',ORD:'Chicago',ATL:'Atlanta',LHR:'Londres',CDG:'Paris',MAD:'Madri',LIS:'Lisboa',FCO:'Roma',AMS:'Amsterdã',FRA:'Frankfurt',DXB:'Dubai' });
+  const AIRPORT_NAMES = Object.freeze({ GRU:'São Paulo',CGH:'São Paulo',VCP:'Campinas',MIA:'Miami',LAX:'Los Angeles',DFW:'Dallas',JFK:'Nova York',EWR:'Nova York',ORD:'Chicago',ATL:'Atlanta',LHR:'Londres',CDG:'Paris',PEK:'Pequim',MAD:'Madri',LIS:'Lisboa',FCO:'Roma',LIN:'Milão',MXP:'Milão',ZRH:'Zurique',DOH:'Doha',AMS:'Amsterdã',FRA:'Frankfurt',DXB:'Dubai' });
+  const AIRPORT_TIME_ZONES=Object.freeze({GRU:'America/Sao_Paulo',CGH:'America/Sao_Paulo',VCP:'America/Sao_Paulo',MIA:'America/New_York',JFK:'America/New_York',EWR:'America/New_York',LAX:'America/Los_Angeles',DFW:'America/Chicago',ORD:'America/Chicago',ATL:'America/New_York',LHR:'Europe/London',CDG:'Europe/Paris',PEK:'Asia/Shanghai',MAD:'Europe/Madrid',LIS:'Europe/Lisbon',FCO:'Europe/Rome',LIN:'Europe/Rome',MXP:'Europe/Rome',ZRH:'Europe/Zurich',DOH:'Asia/Qatar',DXB:'Asia/Dubai',AMS:'Europe/Amsterdam',FRA:'Europe/Berlin'});
+  const DETECTED_AIRLINE_NAMES=Object.freeze({AZ:'ITA Airways'});
+  const AIRLINE_CODE_ALIASES=Object.freeze({JJ:'LA',AF:'AFKLM',KL:'AFKLM',LH:'LHLX',LX:'LHLX'});
 
   function money(value) {
     return Number(value || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -137,7 +140,7 @@
   }
 
   function parseSabreFlight(line) {
-    const match=String(line).match(/^\s*\d+\s+([A-Z0-9]{2})\s*(\d+)([A-Z])\s+(\d{2}[A-Z]{3})(?:\s+\d)?\s+([A-Z]{3})([A-Z]{3})\*?\S*\s+(\d{4})\s+(\d{4})(?:\s+(\d{2}[A-Z]{3}))?/i);
+    const match=String(line).match(/^\s*\d+\s+([A-Z0-9]{2})\s*(\d+)([A-Z])\s+(\d{2}[A-Z]{3})(?:\s+\d)?\s+([A-Z]{3})([A-Z]{3})(?:\*?\s*[A-Z]{2}\d+)?\s+(\d{4})\s+(\d{4})(?:\s+(\d{2}[A-Z]{3}))?/i);
     if(!match)return null;
     const departureDate=parseSabreDate(match[4]),explicitArrival=parseSabreDate(match[9]);
     let arrivalDate=explicitArrival||departureDate;
@@ -145,12 +148,26 @@
     return {airline:match[1].toUpperCase(),flight:match[2],bookingClass:match[3].toUpperCase(),departureDate,arrivalDate,origin:match[5].toUpperCase(),destination:match[6].toUpperCase(),departureTime:match[7],arrivalTime:match[8],nextDay:Boolean(departureDate&&arrivalDate&&dateOrdinal(arrivalDate)>dateOrdinal(departureDate)),raw:String(line)};
   }
 
+  function parseAmadeusFlight(line){
+    const match=String(line).match(/^\s*\d+\s+([A-Z0-9]{2})\s*(\d+)\s+([A-Z])\s+(\d{2}[A-Z]{3})\s+\d+\s*\*?\s*([A-Z]{3})([A-Z]{3})\s+\S+\s+(\d{4})\s+(\d{4})\s+(\d{2}[A-Z]{3})\b/i);
+    if(!match)return null;
+    const departureDate=parseSabreDate(match[4]),arrivalDate=parseSabreDate(match[9])||departureDate;
+    return {airline:match[1].toUpperCase(),flight:match[2],bookingClass:match[3].toUpperCase(),departureDate,arrivalDate,origin:match[5].toUpperCase(),destination:match[6].toUpperCase(),departureTime:match[7],arrivalTime:match[8],nextDay:Boolean(departureDate&&arrivalDate&&dateOrdinal(arrivalDate)>dateOrdinal(departureDate)),raw:String(line)};
+  }
+
+  function detectGds(source){
+    const lines=String(source||'').split(/\r?\n/);
+    if(lines.some(line=>parseAmadeusFlight(line)))return 'Amadeus';
+    if(lines.some(line=>parseSabreFlight(line)))return 'Sabre';
+    return '';
+  }
+
   function detectAirlineCode(source){
     const text=String(source||''),validating=text.match(/VALIDATING CARRIER\s*-?\s*([A-Z0-9]{2})\b/i)?.[1]?.toUpperCase();
-    if(validating)return validating;
+    if(validating)return AIRLINE_CODE_ALIASES[validating]||validating;
     const counts=new Map(),order=[];
     for(const line of text.split(/\r?\n/)){
-      const code=parseSabreFlight(line)?.airline;if(!code)continue;
+      const rawCode=(parseAmadeusFlight(line)||parseSabreFlight(line))?.airline,code=AIRLINE_CODE_ALIASES[rawCode]||rawCode;if(!code)continue;
       if(!counts.has(code))order.push(code);
       counts.set(code,(counts.get(code)||0)+1);
     }
@@ -174,6 +191,24 @@
     return returnIndex>0?[flights.slice(0,returnIndex),flights.slice(returnIndex)]:[flights,[]];
   }
 
+  function groupJourneys(flights,stopoverMinutes=8*60){
+    const groups=[];
+    for(const flight of flights){
+      const current=groups.at(-1),previous=current?.at(-1),gap=connectionMinutes(previous,flight);
+      if(!current||gap===null||gap>=stopoverMinutes)groups.push([flight]);else current.push(flight);
+    }
+    return groups;
+  }
+
+  function inferTravelYear(source,flights){
+    const explicit=String(source||'').match(/\b[A-Z]{3}\s+[\d.,]+\s+\d{2}[A-Z]{3}(\d{2})/i)?.[1];
+    if(explicit)return 2000+Number(explicit);
+    const first=flights?.[0]?.departureDate,current=new Date(),currentYear=current.getUTCFullYear();
+    if(!first)return currentYear;
+    const departure=Date.UTC(currentYear,first.month,first.day),today=Date.UTC(currentYear,current.getUTCMonth(),current.getUTCDate());
+    return departure<today-60*86400000?currentYear+1:currentYear;
+  }
+
   function parsePassengerValues(source) {
     const values=[];
     for(const line of String(source||'').split(/\r?\n/)){
@@ -191,13 +226,56 @@
     return values;
   }
 
+  function parseAmadeusPassengerValues(source,ptaxRate=0){
+    const text=String(source||''),lines=text.split(/\r?\n/),number=value=>Number(String(value).replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.'));
+    const passengerTable=lines.map(line=>line.match(/^\s*\d+\s+.+?\s+(ADT|CHD?|CNN|INF?|IN)\s+(\d+)\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)\s*$/i)).filter(Boolean);
+    if(passengerTable.length)return passengerTable.map(match=>{
+      const sourceType=match[1].toUpperCase(),type=['CH','CHD','CNN'].includes(sourceType)?'CHD':['IN','INF'].includes(sourceType)?'INF':'ADT';
+      const fare=roundMoney(number(match[3])),taxes=roundMoney(number(match[4])),rav=roundMoney(fare*.07),total=roundMoney(fare+taxes+rav);
+      const converted=Number.isFinite(Number(ptaxRate))&&Number(ptaxRate)>0;
+      return {type,quantity:Number(match[2]),fare,taxes,rav,total,originalCurrency:converted?'USD':'',originalFare:converted?roundMoney(fare/Number(ptaxRate)):null,gdsTotal:roundMoney(number(match[5])),ptaxRate:converted?Number(ptaxRate):null,convertedByPtax:converted};
+    });
+    const originals=lines.map((line,index)=>({index,match:line.match(/^\s*(?!BRL\b)([A-Z]{3})\s+([\d.,]+)/i)})).filter(item=>item.match);
+    if(!originals.length){
+      const currencies=[...text.matchAll(/\b(?!BRL\b)([A-Z]{3})\s+([\d.,]+)\b/gi)].filter(match=>['USD','EUR','GBP','CAD','CHF','AUD'].includes(match[1].toUpperCase()));
+      return currencies.map((currency,index)=>{
+        const section=text.slice(currency.index,currencies[index+1]?.index??text.length),brl=[...section.matchAll(/\bBRL\s+([\d.,]+)\b/gi)].map(match=>number(match[1])).filter(Number.isFinite);
+        const fare=brl[0],gdsTotal=brl.at(-1),taxes=roundMoney(gdsTotal-fare),originalFare=number(currency[2]);
+        if(!Number.isFinite(fare)||!Number.isFinite(gdsTotal)||taxes<0)return null;
+        const prefix=text.slice(index?currencies[index-1].index:0,currency.index),basis=[...prefix.matchAll(/\/(CH|CHD|CNN|IN|INF|ADT|BRSA)\b/gi)].at(-1)?.[1]?.toUpperCase()||'ADT',type=['CH','CHD','CNN'].includes(basis)?'CHD':['IN','INF'].includes(basis)?'INF':'ADT',rav=roundMoney(fare*.07);
+        return {type,fare:roundMoney(fare),taxes,rav,total:roundMoney(fare+taxes+rav),originalCurrency:currency[1].toUpperCase(),originalFare:roundMoney(originalFare),gdsTotal:roundMoney(gdsTotal)};
+      }).filter(Boolean);
+    }
+    return originals.map((item,position)=>{
+      const previous=position?originals[position-1].index+1:0,next=originals[position+1]?.index??lines.length;
+      const prefix=lines.slice(previous,item.index),after=lines.slice(item.index+1,next),basis=[...prefix].reverse().map(line=>line.match(/\/(CH|CHD|CNN|IN|INF|ADT|BRSA)\b/i)?.[1]?.toUpperCase()).find(Boolean)||'ADT';
+      const type=['CH','CHD','CNN'].includes(basis)?'CHD':['IN','INF'].includes(basis)?'INF':'ADT';
+      const equivalent=after.map(line=>line.match(/^\s*BRL\s+([\d.,]+)/i)).find(Boolean),brlTotals=after.map(line=>line.match(/^\s*BRL\s+([\d.,]+)\s*$/i)).filter(Boolean);
+      const fare=number(equivalent?.[1]),gdsTotal=number(brlTotals.at(-1)?.[1]),fallbackTax=number(after.map(line=>line.match(/^\s*BRL\s+([\d.,]+)-XT\b/i)).find(Boolean)?.[1]);
+      const taxes=Number.isFinite(gdsTotal)&&Number.isFinite(fare)?roundMoney(gdsTotal-fare):roundMoney(fallbackTax),originalFare=number(item.match[2]);
+      if(!Number.isFinite(fare)||!Number.isFinite(taxes))return null;
+      const rav=roundMoney(fare*.07),total=roundMoney(fare+taxes+rav);
+      return {type,fare:roundMoney(fare),taxes,rav,total,originalCurrency:item.match[1].toUpperCase(),originalFare:roundMoney(originalFare),gdsTotal:Number.isFinite(gdsTotal)?roundMoney(gdsTotal):null};
+    }).filter(Boolean);
+  }
+
   function journeyTitle(label,flights){
     if(!flights.length)return label;
     return `${label.toLocaleUpperCase('pt-BR')} — ${AIRPORT_NAMES[flights[0].origin]||flights[0].origin} → ${AIRPORT_NAMES[flights[flights.length-1].destination]||flights[flights.length-1].destination}`;
   }
 
   function flightDurationMinutes(flight){
-    return dateOrdinal(flight.arrivalDate)+timeMinutes(flight.arrivalTime)-dateOrdinal(flight.departureDate)-timeMinutes(flight.departureTime);
+    const localDuration=dateOrdinal(flight.arrivalDate)+timeMinutes(flight.arrivalTime)-dateOrdinal(flight.departureDate)-timeMinutes(flight.departureTime);
+    const originOffset=airportUtcOffsetMinutes(flight.origin,flight.departureDate,flight.travelYear),destinationOffset=airportUtcOffsetMinutes(flight.destination,flight.arrivalDate,flight.travelYear);
+    return localDuration+(originOffset??0)-(destinationOffset??0);
+  }
+
+  function airportUtcOffsetMinutes(code,date,year){
+    const timeZone=AIRPORT_TIME_ZONES[code];if(!timeZone||!date)return null;
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone,timeZoneName:'longOffset',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(Date.UTC(year||new Date().getUTCFullYear(),date.month,date.day,12)));
+    const label=parts.find(part=>part.type==='timeZoneName')?.value||'',match=label.match(/GMT([+-])(\d{2}):(\d{2})/);
+    if(!match)return label==='GMT'?0:null;
+    return (match[1]==='-'?-1:1)*(Number(match[2])*60+Number(match[3]));
   }
 
   function journeyText(flights) {
@@ -218,16 +296,18 @@
 
   function parseSabreQuotation(source) {
     const original=String(source??'');
-    const lines=original.split(/\r?\n/),flights=lines.map(parseSabreFlight).filter(Boolean),values=parsePassengerValues(original);
-    const [outbound,inbound]=splitJourneys(flights);
+    const lines=original.split(/\r?\n/),parsedFlights=lines.map(parseSabreFlight).filter(Boolean),travelYear=inferTravelYear(original,parsedFlights),flights=parsedFlights.map(flight=>({...flight,travelYear})),values=parsePassengerValues(original);
+    const journeys=groupJourneys(flights);
     const branded=original.match(/BRANDED FARE\s*\/([^\r\n]+)/i)?.[1]?.trim()||'';
     const deadline=original.match(/(?:ÚLTIMO|ULTIMO) DIA PARA COMPRA\s+([^\r\n]+)/i)?.[1]?.trim()||'';
     const restriction=lines.find(line=>/NONREF|REFUND|RESTRICTION|PENALT/i.test(line))?.trim()||'';
     const baggage=lines.filter(line=>/\b(?:BAGGAGE|BAGAGEM|BAG ALLOWANCE|\d+PC)\b/i.test(line)&&!/CARRY ON/i.test(line)).map(line=>line.trim()).join('\n');
     const blocks=[];
     const add=(key,title,content,type='parsed')=>{if(content)blocks.push({key:`organized:${key}`,type,title,content,included:true})};
-    add('outbound',journeyTitle('Ida',outbound),journeyText(outbound),'flight');
-    add('inbound',journeyTitle('Volta',inbound),journeyText(inbound),'flight');
+    journeys.forEach((journey,index)=>{
+      const label=journeys.length<=2?(index===0?'Ida':'Volta'):`Trecho ${index+1}`;
+      add(`journey:${index+1}`,journeyTitle(label,journey),journeyText(journey),'flight');
+    });
     values.forEach(value=>add(`values:${value.type}`,`Tarifa por ${value.type}`,passengerValueText(value),'values'));
     if(baggage)add('baggage','Bagagem',baggage,'baggage');
     else blocks.push({key:'organized:baggage-warning',type:'warning',title:'Bagagem',content:'Bagagem não informada no retorno do Sabre. Inclua pelo perfil tarifário ou confirme antes do envio.',included:false,internal:true});
@@ -235,6 +315,25 @@
     const fareDetails=[brandedLabel&&`${brandedLabel}${flights[0]?.bookingClass?` · Classe ${flights[0].bookingClass}`:''}`,restriction&&(/NONREF/i.test(restriction)?'Não reembolsável · Restrições aplicáveis':restriction),deadline&&`Emitir até ${deadline}`].filter(Boolean).join('\n');
     add('fare','Tarifa',fareDetails,'fare');
     return {original,flights,values,brandedFare:branded,deadline,restriction,baggage,blocks,warnings:[...(!baggage?['Bagagem não informada no retorno do Sabre. Inclua pelo perfil tarifário ou confirme antes do envio.']:[]),...(!flights.length?['Nenhum trecho aéreo foi identificado no texto informado.']:[])]};
+  }
+
+  function parseAmadeusQuotation(source,ptaxRate=0){
+    const original=String(source??''),lines=original.split(/\r?\n/),parsedFlights=lines.map(parseAmadeusFlight).filter(Boolean),travelYear=inferTravelYear(original,parsedFlights),flights=parsedFlights.map(flight=>({...flight,travelYear})),values=parseAmadeusPassengerValues(original,ptaxRate);
+    const journeys=groupJourneys(flights),deadline=original.match(/LAST TKT DTE\s+(\d{2}[A-Z]{3}\d{2}\/\d{2}:\d{2}(?:\s+LT in POS)?)/i)?.[1]?.trim()||'',blocks=[];
+    const add=(key,title,content,type='parsed')=>{if(content)blocks.push({key:`organized:${key}`,type,title,content,included:true})};
+    journeys.forEach((journey,index)=>{
+      const label=journeys.length<=2?(index===0?'Ida':'Volta'):`Trecho ${index+1}`;
+      add(`journey:${index+1}`,journeyTitle(label,journey),journeyText(journey),'flight');
+    });
+    values.forEach(value=>add(`values:${value.type}`,`Tarifa por ${value.type}`,passengerValueText(value),'values'));
+    blocks.push({key:'organized:baggage-warning',type:'warning',title:'Bagagem',content:'Preencha a bagagem conforme o perfil tarifário selecionado.',included:false,internal:true});
+    if(deadline)add('fare','Tarifa',`Emitir até ${deadline}`,'fare');
+    return {original,flights,values,brandedFare:'',deadline,restriction:'',baggage:'',blocks,warnings:[...(!flights.length?['Nenhum trecho aéreo foi identificado no texto informado.']:[]),...(values.some(value=>!value.originalCurrency)?['PTAX USD indisponível. A tarifa foi mantida somente em reais.']:[])]};
+  }
+
+  function parseQuotation(source,gds='',ptaxRate=0){
+    const selected=gds||detectGds(source);
+    return selected==='Amadeus'?parseAmadeusQuotation(source,ptaxRate):parseSabreQuotation(source);
   }
 
   function composeOrganized(blocks,extras=[]) {
@@ -647,10 +746,10 @@
     const source=elements.source.value;
     if(!source.trim()){setMessage('Cole uma cotação do Sabre antes de organizar.','error');elements.source.focus();return}
     if(!elements.gds.value){elements.gds.value='Sabre'}
-    if(elements.gds.value!=='Sabre'){setMessage('Nesta etapa, a organização automática está disponível apenas para o Sabre.','error');return}
+    if(!['Sabre','Amadeus'].includes(elements.gds.value)){setMessage('Selecione Sabre ou Amadeus para organizar a cotação.','error');return}
     if(state.organized&&state.sourceAtOrganize!==source&&!global.confirm('Reorganizar substituirá as edições manuais dos blocos organizados. Continuar?'))return;
     try{
-      const parsed=parseSabreQuotation(source);state.parsed=parsed;state.organizedBlocks=parsed.blocks.map(block=>({...block}));state.organized=true;state.sourceAtOrganize=source;syncOrganizedBaggageFromProfile();
+      const parsed=parseQuotation(source,elements.gds.value,global.ExchangeRates?.getUsd()?.rateSell||0);state.parsed=parsed;state.organizedBlocks=parsed.blocks.map(block=>({...block}));state.organized=true;state.sourceAtOrganize=source;syncOrganizedBaggageFromProfile();
       const suggestion=suggestedProfile(currentCompany(),parsed.brandedFare);state.suggestedProfileKey=suggestion?.key||'';
       renderAvailable();renderBlocks();setPreviewTab('organized');
       setMessage(parsed.flights.length||parsed.values.length?'Cotação organizada. Revise os blocos antes de copiar.':'Não foi possível identificar uma cotação completa. O texto original foi preservado.',parsed.flights.length||parsed.values.length?'success':'error');
@@ -712,8 +811,11 @@
 
   async function handleSourceInput(){
     renderPreview();
+    const gds=detectGds(elements.source.value);if(gds)elements.gds.value=gds;
     const detected=detectAirlineCode(elements.source.value);
-    if(!detected||detected===state.airlineCode||!airlines().some(company=>company.code===detected))return;
+    if(!detected||detected===state.airlineCode)return;
+    [...elements.airline.options].filter(option=>option.textContent.includes('Companhia identificada no GDS')&&option.value!==detected).forEach(option=>option.remove());
+    if(![...elements.airline.options].some(option=>option.value===detected))elements.airline.add(new Option(`${detected} — ${DETECTED_AIRLINE_NAMES[detected]||'Companhia identificada no GDS'}`,detected));
     elements.airline.value=detected;
     await changeAirline({currentTarget:elements.airline});
   }
@@ -1030,7 +1132,7 @@
     setPreviewTab('original');
   }
 
-  global.QuotationBuilderCore = Object.freeze({ PROFILE_FIELD_LABELS, profileText,profileBaggageText, composeQuotation, orderProfileEntries,parseSabreFlight,detectAirlineCode,parseSabreQuotation,parsePassengerValues,connectionMinutes,splitJourneys,roundMoney,composeOrganized,escapeHtml,suggestedProfile,normalizeAirportNames,buildQuotationPlainText,buildQuotationEmailHtml,writeQuotationClipboard });
+  global.QuotationBuilderCore = Object.freeze({ PROFILE_FIELD_LABELS, profileText,profileBaggageText, composeQuotation, orderProfileEntries,parseSabreFlight,parseAmadeusFlight,detectGds,detectAirlineCode,parseSabreQuotation,parseAmadeusQuotation,parseQuotation,parsePassengerValues,parseAmadeusPassengerValues,connectionMinutes,splitJourneys,groupJourneys,roundMoney,composeOrganized,escapeHtml,suggestedProfile,normalizeAirportNames,buildQuotationPlainText,buildQuotationEmailHtml,writeQuotationClipboard });
   global.QuotationBuilder = Object.freeze({ init, open, reset });
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
