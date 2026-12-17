@@ -1,42 +1,58 @@
-.quote-module{margin-top:18px;border-top:5px solid var(--blue)}
+.quote-module{margin-top:18px;border-top:0;padding:24px 26px}
 .quote-module-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
-.quote-module-head h2{margin:0 0 6px;color:var(--navy)}
+.quote-module-head h2{margin:0 0 4px;color:var(--navy);font-size:28px;line-height:1.1}
 .quote-module-head p{margin:0}
 .quote-management-button{white-space:nowrap}
-.quote-setup{display:grid;grid-template-columns:180px minmax(240px,1fr);gap:10px;margin-bottom:12px}
+.quote-setup{display:grid;grid-template-columns:280px minmax(240px,1fr);gap:24px;margin-bottom:12px}
 .quote-setup .field{margin:0}
-.quote-source textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:9px;padding:11px;font:12px/1.5 Consolas,monospace;resize:vertical}
-.quote-workspace{display:grid;grid-template-columns:minmax(0,.9fr) minmax(360px,1.1fr);gap:14px;margin-top:14px}
-.quote-available{display:grid;gap:12px;align-content:start}
-.quote-panel{border:1px solid var(--line);border-radius:11px;padding:13px;background:#f8fafc}
+.quote-source-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch}
+.quote-source textarea{width:100%;min-height:78px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:13px/1.5 Consolas,monospace;resize:vertical}
+.quote-source-row .btn{min-width:250px;font-size:14px}
+.quote-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:22px;margin-top:20px}
+.quote-available{display:grid;gap:12px;align-content:start;min-width:0}
+.quote-panel{border:1px solid #d7e2f0;border-radius:12px;padding:14px;background:#fbfdff;min-width:0;max-width:100%;overflow:hidden}
 .quote-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
-.quote-panel-head h3{margin:0;color:var(--navy);font-size:15px}
-.quote-options{display:grid;gap:7px}
-.quote-option{display:flex;justify-content:space-between;align-items:center;gap:10px;background:white;border:1px solid var(--line);border-radius:9px;padding:10px}
+.quote-panel-head h3{margin:0;color:var(--navy);font-size:17px}
+.quote-options{display:grid;gap:7px;min-width:0;max-width:100%}
+.quote-option{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;background:white;border:1px solid #dbe5f1;border-radius:10px;padding:11px 12px}
 .quote-option-info{min-width:0}
-.quote-option strong{display:block;color:var(--navy);font-size:13px}
+.quote-option strong{display:block;color:var(--navy);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quote-option span{display:block;color:var(--muted);font-size:11px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quote-option-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
 .quote-option .btn{padding:7px 9px;font-size:11px;white-space:nowrap}
 .quote-option .btn:disabled{opacity:.65;cursor:default}
+.quote-option .quote-included{background:#dcfce7;border-color:#86efac;color:#166534;opacity:1}
 .quote-empty,.quote-loading,.quote-error{padding:16px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed #cbd5e1;border-radius:9px;background:white}
 .quote-error{color:#b91c1c;border-color:#fecaca;background:#fef2f2}
-.quote-preview{border:1px solid #bfdbfe;border-radius:11px;overflow:hidden;background:white;align-self:start}
-.quote-preview-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 14px;background:#eff6ff;border-bottom:1px solid #bfdbfe}
-.quote-preview-head h3{margin:0;color:#1e3a8a;font-size:16px}
-.quote-count{font-size:11px;font-weight:800;color:#1d4ed8}
-.quote-preview-output{margin:0;padding:14px;min-height:210px;max-height:370px;overflow:auto;background:#0f172a;color:#e2e8f0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace}
+.quote-preview{border:1px solid #d7e2f0;border-radius:13px;overflow:hidden;background:white;align-self:start;min-width:0;max-width:100%;box-shadow:0 8px 24px #0f172a0a}
+.quote-preview-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:#f3f7fc;border-bottom:1px solid #d7e2f0}
+.quote-preview-head h3{margin:0;color:#172554;font-size:18px}
+.quote-count{font-size:11px;font-weight:800;color:#166534;background:#dcfce7;border-radius:999px;padding:5px 9px}
+.quote-preview-tabs{display:flex;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:white}
+.quote-preview-tab{border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);padding:11px 14px 9px;font-weight:800;font-size:13px;cursor:pointer}
+.quote-preview-tab.active{background:transparent;color:#1d4ed8;border-bottom-color:#2563eb}
+.quote-preview-output{margin:0;padding:16px;min-height:210px;max-height:430px;overflow:auto;background:white;color:#1e293b;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.55 Consolas,monospace}
+.quote-final-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre}
 .quote-preview-placeholder{color:#94a3b8}
-.quote-blocks{display:grid;gap:9px;padding:11px}
-.quote-block{border:1px solid var(--line);border-radius:9px;padding:10px}
+.quote-warnings{display:grid;gap:7px;padding:11px 11px 0}
+.quote-internal-warning{padding:9px 11px;border:1px solid #fcd34d;border-radius:8px;background:#fffbeb;color:#92400e;font-size:11px;line-height:1.45}
+.quote-blocks{display:grid;gap:8px;padding:14px}
+.quote-block{border:1px solid #d5e0ee;border-radius:10px;padding:8px 11px;background:white}
+.quote-block-warning{background:#fffdf8;border-color:#f4dfb6}
 .quote-block-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.quote-block-title{display:flex;align-items:center;gap:7px;color:var(--navy);font-size:12px;font-weight:800}
-.quote-block-type{border-radius:999px;background:#e2e8f0;color:#475569;padding:3px 7px;font-size:9px;text-transform:uppercase}
-.quote-block-actions{display:flex;gap:5px}
+.quote-block-title{display:flex;align-items:center;gap:9px;color:var(--navy);font-size:13px;font-weight:800}
+.quote-block-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#eff6ff;color:#2563eb;font-size:15px}
+.quote-block-warning .quote-block-icon{background:#fff7ed;color:#ea580c}
+.quote-block-type{display:none}
+.quote-block-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.quote-include-toggle{display:flex;align-items:center;gap:4px;color:#166534;font-size:10px;font-weight:800;white-space:nowrap}
+.quote-include-toggle input{width:16px;height:16px}
+.quote-block-menu{position:relative}.quote-block-menu summary{list-style:none}.quote-block-menu summary::-webkit-details-marker{display:none}.quote-block-menu-body{position:absolute;right:0;top:calc(100% + 5px);z-index:4;display:grid;gap:8px;min-width:145px;padding:9px;background:white;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px #0f172a22}.quote-menu-remove{border:0;background:transparent;color:#b91c1c;padding:5px 0;text-align:left;font-size:10px;font-weight:800;cursor:pointer}
 .quote-icon-button{border:1px solid var(--line);border-radius:6px;background:#f8fafc;color:var(--muted);padding:4px 7px;cursor:pointer}
 .quote-icon-button:disabled{opacity:.4;cursor:default}
-.quote-block textarea{width:100%;min-height:80px;margin-top:8px;border:1px solid var(--line);border-radius:7px;padding:8px;resize:vertical;font:11px/1.45 Consolas,monospace}
-.quote-preview-actions{display:flex;justify-content:flex-end;gap:8px;padding:0 11px 12px}
+.quote-block-content{margin:1px 0 0 39px;color:#111827;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.3 Segoe UI,Arial,sans-serif}
+.quote-block textarea{width:calc(100% - 37px);min-height:95px;margin:8px 0 0 37px;border:1px solid var(--line);border-radius:7px;padding:8px;resize:vertical;font:11px/1.45 Consolas,monospace}
+.quote-preview-actions{display:flex;justify-content:flex-end;gap:10px;padding:12px 14px 14px}
 .quote-message{min-height:18px;margin:8px 0 0;font-size:12px;font-weight:700}
 .quote-message.error{color:#b91c1c}.quote-message.success{color:#15803d}
 .quote-manager{margin-top:14px;border-top:1px solid var(--line);padding-top:16px}
@@ -57,6 +73,6 @@
 .quote-manager-status.inactive{background:#e2e8f0;color:#475569}
 .quote-manager-item-actions{display:flex;gap:5px;align-items:flex-start}
 .quote-manager-item-actions .btn{padding:6px 8px;font-size:10px}
-@media(max-width:850px){.quote-workspace,.quote-manager-layout{grid-template-columns:1fr}}
-@media(max-width:600px){.quote-module-head,.quote-manager-head{flex-direction:column}.quote-management-button{width:100%}.quote-setup{grid-template-columns:1fr}.quote-option{align-items:flex-start;flex-direction:column}.quote-option-actions{width:100%}.quote-option .btn{flex:1}.quote-preview-actions,.quote-manager-actions{flex-direction:column}.quote-preview-actions .btn,.quote-manager-actions .btn{width:100%}.quote-block-head{align-items:flex-start;flex-direction:column}.quote-block-actions{width:100%}.quote-icon-button{flex:1}.quote-manager-item{grid-template-columns:1fr}.quote-manager-item-actions{width:100%}.quote-manager-item-actions .btn{flex:1}}
+@media(max-width:1100px){.quote-workspace,.quote-manager-layout{grid-template-columns:1fr}.quote-preview{min-width:0}.quote-available{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.quote-module{padding:18px 14px}.quote-module-head,.quote-manager-head{align-items:stretch;flex-direction:column}.quote-management-button{width:100%}.quote-setup,.quote-source-row,.quote-available{grid-template-columns:1fr}.quote-source-row .btn{width:100%;min-width:0;min-height:44px}.quote-option{align-items:flex-start;flex-direction:column}.quote-option-actions{width:100%;flex-wrap:wrap}.quote-option .btn{flex:1}.quote-preview-actions,.quote-manager-actions{flex-direction:column}.quote-preview-actions .btn,.quote-manager-actions .btn{width:100%}.quote-preview-tabs{display:grid;grid-template-columns:1fr 1fr}.quote-block-head{align-items:flex-start;flex-direction:column}.quote-block-actions{width:100%}.quote-block-actions>.quote-icon-button{flex:1}.quote-block-content{margin-left:0}.quote-block textarea{width:100%;margin-left:0}.quote-manager-item{grid-template-columns:1fr}.quote-manager-item-actions{width:100%}.quote-manager-item-actions .btn{flex:1}}
 

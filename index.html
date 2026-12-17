@@ -107,7 +107,7 @@ input,select{width:100%;height:42px;border:1px solid var(--line);border-radius:9
 @media(max-width:420px){.login{padding:0;display:block}.login-shell{border:0;border-radius:0;min-height:100vh}.login-hero{padding:25px 22px 21px}.login-hero h2{font-size:23px}.login-card{padding:27px 22px 24px;min-height:0}.login-title{font-size:24px}}
 </style>
 <link rel="stylesheet" href="./my-accesses.css">
-<link rel="stylesheet" href="./quotation-builder.css">
+<link rel="stylesheet" href="./quotation-builder.css?v=20261216-2">
 <link rel="stylesheet" href="./international-fare-profiles.css">
 </head>
 <body>
@@ -320,11 +320,11 @@ input,select{width:100%;height:42px;border:1px solid var(--line);border-radius:9
 <div class="quote-module-head"><div><h2>Cotação</h2><p class="muted">Combine o texto original do GDS com perfis de tarifa e textos complementares.</p></div><button id="quotationManageButton" class="btn secondary quote-management-button hidden" type="button">⚙ Gerenciar textos</button></div>
 <div id="quotationBuilderWorkspace">
 <div class="quote-setup"><div class="field"><label for="quotationGds">GDS</label><select id="quotationGds"><option value="">Selecione</option><option>Amadeus</option><option>Sabre</option><option>Galileo</option></select></div><div class="field"><label for="quotationAirline">Companhia aérea</label><select id="quotationAirline"></select></div></div>
-<div class="field quote-source"><label for="quotationSource">Texto original do GDS</label><textarea id="quotationSource" spellcheck="false" placeholder="Cole aqui a cotação exatamente como foi copiada do GDS."></textarea></div>
+<div class="field quote-source"><label for="quotationSource">Texto original do GDS</label><div class="quote-source-row"><textarea id="quotationSource" spellcheck="false" placeholder="Cole aqui a cotação exatamente como foi copiada do GDS."></textarea><button id="quotationOrganize" class="btn primary" type="button"><span aria-hidden="true">✨</span> Organizar cotação</button></div></div>
 <div class="quote-workspace"><div class="quote-available">
 <section class="quote-panel"><div class="quote-panel-head"><h3>Textos complementares</h3><span class="small muted">Ativos para a companhia</span></div><div id="quotationTexts" class="quote-options"></div></section>
 <section class="quote-panel"><div class="quote-panel-head"><h3>Perfis de tarifa</h3><span class="small muted">Cadastro existente</span></div><div id="quotationProfiles" class="quote-options"></div></section>
-</div><section class="quote-preview"><div class="quote-preview-head"><h3>Prévia da cotação</h3><span id="quotationBlockCount" class="quote-count">0 blocos</span></div><pre id="quotationPreview" class="quote-preview-output quote-preview-placeholder"></pre><div id="quotationBlocks" class="quote-blocks"></div><div class="quote-preview-actions"><button id="quotationClear" class="btn secondary" type="button">Limpar</button><button id="quotationCopy" class="btn primary" type="button">Copiar cotação</button></div></section></div>
+</div><section class="quote-preview"><div class="quote-preview-head"><h3>Prévia da cotação</h3><span id="quotationBlockCount" class="quote-count">0 blocos incluídos</span></div><div class="quote-preview-tabs" role="tablist" aria-label="Tipo de prévia"><button id="quotationTabOriginal" class="quote-preview-tab active" type="button" role="tab" aria-selected="true">Original do GDS</button><button id="quotationTabOrganized" class="quote-preview-tab" type="button" role="tab" aria-selected="false">Cotação organizada</button></div><div id="quotationOriginalPanel"><pre id="quotationOriginalPreview" class="quote-preview-output quote-preview-placeholder">Cole o texto original do GDS.</pre></div><div id="quotationOrganizedPanel" class="hidden"><pre id="quotationPreview" class="quote-final-text quote-preview-placeholder" aria-live="polite"></pre><div id="quotationWarnings" class="quote-warnings" aria-live="polite"></div><div id="quotationBlocks" class="quote-blocks"></div></div><div class="quote-preview-actions"><button id="quotationClear" class="btn secondary" type="button">Limpar</button><button id="quotationCopy" class="btn secondary" type="button">Copiar texto simples</button><button id="quotationCopyEmail" class="btn primary" type="button">▧ Copiar para e-mail</button></div></section></div>
 <div id="quotationMessage" class="quote-message" role="status" aria-live="polite"></div></div>
 <section id="quotationManager" class="quote-manager hidden"><div class="quote-manager-head"><div><h3>Textos complementares por companhia</h3><p class="small muted">Administradores e gestores podem cadastrar, editar, ativar e desativar.</p></div><button id="quotationManagerClose" class="btn secondary" type="button">Voltar à cotação</button></div><div class="quote-manager-layout">
 <form id="quotationManagerForm" class="quote-manager-form"><h3 id="quotationManagerFormTitle">Novo texto complementar</h3><div class="field"><label for="quotationManagerAirline">Companhia aérea</label><select id="quotationManagerAirline"></select></div><div class="field"><label for="quotationManagerTitle">Título do bloco</label><input id="quotationManagerTitle" maxlength="120" required></div><div class="field"><label for="quotationManagerContent">Conteúdo</label><textarea id="quotationManagerContent" maxlength="5000" required></textarea></div><div class="quote-manager-active"><input id="quotationManagerActive" type="checkbox" checked><label for="quotationManagerActive">Texto ativo</label></div><div class="quote-manager-actions"><button id="quotationManagerCancel" class="btn secondary hidden" type="button">Cancelar edição</button><button id="quotationManagerSave" class="btn primary" type="submit">Salvar texto</button></div><div id="quotationManagerMessage" class="quote-message" role="status" aria-live="polite"></div></form>
@@ -472,7 +472,7 @@ Passo4.: Contato com a Central de Atendimento para envio da documentação, inse
 <script src="./international-reissue.js"></script>
 <script src="./my-accesses.js"></script>
 <script src="./customer-search.js"></script>
-<script src="./quotation-builder.js"></script>
+<script src="./quotation-builder.js?v=20261216-3"></script>
 <script>
 function disableFacilitatorAutocomplete(root=document){
  const selector='form,input,textarea,select';

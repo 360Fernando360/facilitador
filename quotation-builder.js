@@ -25,6 +25,12 @@
     savingProfileOrder: false,
     generation: 0,
     editingTextId: null,
+    organizedBlocks: [],
+    organized: false,
+    sourceAtOrganize: '',
+    activePreview: 'original',
+    suggestedProfileKey: '',
+    parsed: null,
   };
   const elements = {};
 
@@ -41,11 +47,16 @@
       : typeof INTERNATIONAL_FARES !== 'undefined' ? INTERNATIONAL_FARES : [];
   }
 
-  function profileText(company, profile) {
+  function profileText(company, profile, options={}) {
     const lines = Object.entries(profile?.fields || {})
-      .filter(([key, value]) => PROFILE_FIELD_LABELS[key] && typeof value === 'string' && value.trim())
+      .filter(([key, value]) => PROFILE_FIELD_LABELS[key] && (!options.excludeBaggage||!['carryOn','checked'].includes(key)) && typeof value === 'string' && value.trim())
       .map(([key, value]) => `${PROFILE_FIELD_LABELS[key].toUpperCase()}: ${value}`);
     return [`${company.code} - ${company.name}`, `PERFIL: ${profile.name}`, '', ...lines].join('\n');
+  }
+
+  function profileBaggageText(profile){
+    const carryOn=String(profile?.fields?.carryOn||'').trim(),checked=String(profile?.fields?.checked||'').trim();
+    return [carryOn&&`Bagagem de mão: ${carryOn}`,checked&&`Bagagem despachada: ${checked}`].filter(Boolean).join('\n');
   }
 
   function composeQuotation(sourceText, blocks) {
@@ -66,6 +77,249 @@
       output += source;
     }
     return output;
+  }
+
+  const MONTHS = Object.freeze({ JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 });
+  const MONTH_LABELS = Object.freeze(['jan.','fev.','mar.','abr.','mai.','jun.','jul.','ago.','set.','out.','nov.','dez.']);
+  const AIRPORT_NAMES = Object.freeze({ GRU:'São Paulo',CGH:'São Paulo',VCP:'Campinas',MIA:'Miami',LAX:'Los Angeles',DFW:'Dallas',JFK:'Nova York',EWR:'Nova York',ORD:'Chicago',ATL:'Atlanta',LHR:'Londres',CDG:'Paris',MAD:'Madri',LIS:'Lisboa',FCO:'Roma',AMS:'Amsterdã',FRA:'Frankfurt',DXB:'Dubai' });
+
+  function money(value) {
+    return Number(value || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  }
+
+  function originalMoney(currency,value) {
+    return `${currency} ${Number(value || 0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+  }
+
+  function roundMoney(value) {
+    return Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
+  }
+
+  function parseSabreDate(token) {
+    const match=String(token||'').toUpperCase().match(/^(\d{2})([A-Z]{3})$/);
+    if(!match||MONTHS[match[2]]===undefined)return null;
+    return {day:Number(match[1]),month:MONTHS[match[2]],token:match[0]};
+  }
+
+  function dateOrdinal(date) {
+    return date ? Date.UTC(2000,date.month,date.day)/60000 : 0;
+  }
+
+  function timeMinutes(value) {
+    const digits=String(value||'').padStart(4,'0');
+    return Number(digits.slice(0,2))*60+Number(digits.slice(2));
+  }
+
+  function durationLabel(minutes) {
+    const safe=Math.max(0,Math.round(minutes));
+    const hours=Math.floor(safe/60),rest=safe%60;
+    if(!hours)return `${rest} min`;
+    return rest?`${hours}h ${String(rest).padStart(2,'0')}min`:`${hours}h`;
+  }
+
+  function compactDurationLabel(minutes) {
+    const safe=Math.max(0,Math.round(minutes)),hours=Math.floor(safe/60),rest=safe%60;
+    if(!hours)return `${rest} min`;
+    return rest?`${hours}h${String(rest).padStart(2,'0')}`:`${hours}h`;
+  }
+
+  function formatClock(value) {
+    const digits=String(value||'').padStart(4,'0');
+    return `${digits.slice(0,2)}h${digits.slice(2)}`;
+  }
+
+  function formatFlightDate(date) {
+    return date?`${String(date.day).padStart(2,'0')} ${MONTH_LABELS[date.month]}`:'';
+  }
+
+  function airportLabel(code) {
+    return `${AIRPORT_NAMES[code]||code} (${code})`;
+  }
+
+  function parseSabreFlight(line) {
+    const match=String(line).match(/^\s*\d+\s+([A-Z0-9]{2})\s*(\d+)([A-Z])\s+(\d{2}[A-Z]{3})(?:\s+\d)?\s+([A-Z]{3})([A-Z]{3})\*?\S*\s+(\d{4})\s+(\d{4})(?:\s+(\d{2}[A-Z]{3}))?/i);
+    if(!match)return null;
+    const departureDate=parseSabreDate(match[4]),explicitArrival=parseSabreDate(match[9]);
+    let arrivalDate=explicitArrival||departureDate;
+    if(!explicitArrival&&timeMinutes(match[8])<=timeMinutes(match[7])&&departureDate)arrivalDate={...departureDate,day:departureDate.day+1};
+    return {airline:match[1].toUpperCase(),flight:match[2],bookingClass:match[3].toUpperCase(),departureDate,arrivalDate,origin:match[5].toUpperCase(),destination:match[6].toUpperCase(),departureTime:match[7],arrivalTime:match[8],nextDay:Boolean(departureDate&&arrivalDate&&dateOrdinal(arrivalDate)>dateOrdinal(departureDate)),raw:String(line)};
+  }
+
+  function detectAirlineCode(source){
+    const text=String(source||''),validating=text.match(/VALIDATING CARRIER\s*-?\s*([A-Z0-9]{2})\b/i)?.[1]?.toUpperCase();
+    if(validating)return validating;
+    const counts=new Map(),order=[];
+    for(const line of text.split(/\r?\n/)){
+      const code=parseSabreFlight(line)?.airline;if(!code)continue;
+      if(!counts.has(code))order.push(code);
+      counts.set(code,(counts.get(code)||0)+1);
+    }
+    return order.sort((left,right)=>(counts.get(right)-counts.get(left))||(order.indexOf(left)-order.indexOf(right)))[0]||'';
+  }
+
+  function connectionMinutes(previous,next) {
+    if(!previous||!next||previous.destination!==next.origin)return null;
+    return dateOrdinal(next.departureDate)+timeMinutes(next.departureTime)-dateOrdinal(previous.arrivalDate)-timeMinutes(previous.arrivalTime);
+  }
+
+  function splitJourneys(flights) {
+    if(flights.length<2)return [flights,[]];
+    let split=-1,largest=-1;
+    for(let index=1;index<flights.length;index++){
+      const gap=connectionMinutes(flights[index-1],flights[index]);
+      if(gap!==null&&gap>largest){largest=gap;split=index}
+    }
+    if(split>0&&largest>=8*60)return [flights.slice(0,split),flights.slice(split)];
+    const returnIndex=flights.findIndex((flight,index)=>index>0&&flight.destination===flights[0].origin);
+    return returnIndex>0?[flights.slice(0,returnIndex),flights.slice(returnIndex)]:[flights,[]];
+  }
+
+  function parsePassengerValues(source) {
+    const values=[];
+    for(const line of String(source||'').split(/\r?\n/)){
+      const sourceType=(line.match(/(ADT|CHD|CNN|INF)\s*$/i)||line.match(/\b(ADT|CHD|CNN|INF)\b/i))?.[1]?.toUpperCase();
+      if(!sourceType)continue;
+      const type=sourceType==='CNN'?'CHD':sourceType;
+      const original=line.match(/(?:^|\s)([A-Z]{3})\s*([\d.,]+)(?=\s+BRL\s*[\d.,]+)/i);
+      const amounts=[...line.matchAll(/BRL\s*([\d.,]+)/gi)].map(match=>Number(match[1].replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.'))).filter(Number.isFinite);
+      const taxMatch=line.match(/([\d.,]+)\s*XT\b/i),parsedTax=taxMatch?Number(taxMatch[1].replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.')):amounts[1];
+      if(!Number.isFinite(amounts[0])||!Number.isFinite(parsedTax))continue;
+      const fare=roundMoney(amounts[0]),taxes=roundMoney(parsedTax),rav=roundMoney(fare*.07),total=roundMoney(fare+taxes+rav);
+      const originalFare=original?Number(original[2].replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.')):null;
+      values.push({type,fare,taxes,rav,total,originalCurrency:original?.[1]?.toUpperCase()||'',originalFare:Number.isFinite(originalFare)?roundMoney(originalFare):null});
+    }
+    return values;
+  }
+
+  function journeyTitle(label,flights){
+    if(!flights.length)return label;
+    return `${label.toLocaleUpperCase('pt-BR')} — ${AIRPORT_NAMES[flights[0].origin]||flights[0].origin} → ${AIRPORT_NAMES[flights[flights.length-1].destination]||flights[flights.length-1].destination}`;
+  }
+
+  function flightDurationMinutes(flight){
+    return dateOrdinal(flight.arrivalDate)+timeMinutes(flight.arrivalTime)-dateOrdinal(flight.departureDate)-timeMinutes(flight.departureTime);
+  }
+
+  function journeyText(flights) {
+    if(!flights.length)return '';
+    const lines=[];
+    flights.forEach((flight,index)=>{
+      if(index){const gap=connectionMinutes(flights[index-1],flight);if(gap!==null&&gap>=0)lines.push(`Conexão em ${AIRPORT_NAMES[flight.origin]||flight.origin}: ${compactDurationLabel(gap)}`)}
+      const duration=flightDurationMinutes(flight);
+      lines.push(`${formatFlightDate(flight.departureDate)} • ${flight.airline} ${flight.flight} • Classe ${flight.bookingClass} | ${flight.origin} ${formatClock(flight.departureTime)} → ${flight.destination} ${formatClock(flight.arrivalTime)}${flight.nextDay?' (+1)':''}${duration>=0?` | Duração: ${compactDurationLabel(duration)}`:''}`);
+    });
+    return lines.join('\n');
+  }
+
+  function passengerValueText(value) {
+    const fare=value.originalCurrency&&value.originalFare!==null?`${originalMoney(value.originalCurrency,value.originalFare)} / ${money(value.fare)}`:money(value.fare);
+    return `Tarifa: ${fare}\nTaxas: ${money(value.taxes)}\nRAV (7% sobre a tarifa): ${money(value.rav)}\nTotal para o cliente: ${money(value.total)}`;
+  }
+
+  function parseSabreQuotation(source) {
+    const original=String(source??'');
+    const lines=original.split(/\r?\n/),flights=lines.map(parseSabreFlight).filter(Boolean),values=parsePassengerValues(original);
+    const [outbound,inbound]=splitJourneys(flights);
+    const branded=original.match(/BRANDED FARE\s*\/([^\r\n]+)/i)?.[1]?.trim()||'';
+    const deadline=original.match(/(?:ÚLTIMO|ULTIMO) DIA PARA COMPRA\s+([^\r\n]+)/i)?.[1]?.trim()||'';
+    const restriction=lines.find(line=>/NONREF|REFUND|RESTRICTION|PENALT/i.test(line))?.trim()||'';
+    const baggage=lines.filter(line=>/\b(?:BAGGAGE|BAGAGEM|BAG ALLOWANCE|\d+PC)\b/i.test(line)&&!/CARRY ON/i.test(line)).map(line=>line.trim()).join('\n');
+    const blocks=[];
+    const add=(key,title,content,type='parsed')=>{if(content)blocks.push({key:`organized:${key}`,type,title,content,included:true})};
+    add('outbound',journeyTitle('Ida',outbound),journeyText(outbound),'flight');
+    add('inbound',journeyTitle('Volta',inbound),journeyText(inbound),'flight');
+    values.forEach(value=>add(`values:${value.type}`,`Tarifa por ${value.type}`,passengerValueText(value),'values'));
+    if(baggage)add('baggage','Bagagem',baggage,'baggage');
+    else blocks.push({key:'organized:baggage-warning',type:'warning',title:'Bagagem',content:'Bagagem não informada no retorno do Sabre. Inclua pelo perfil tarifário ou confirme antes do envio.',included:false,internal:true});
+    const brandedLabel=branded?branded.split('/')[0].replace(/-MAIN$/i,'').toLowerCase().replace(/\b\w/g,letter=>letter.toUpperCase()):'';
+    const fareDetails=[brandedLabel&&`${brandedLabel}${flights[0]?.bookingClass?` · Classe ${flights[0].bookingClass}`:''}`,restriction&&(/NONREF/i.test(restriction)?'Não reembolsável · Restrições aplicáveis':restriction),deadline&&`Emitir até ${deadline}`].filter(Boolean).join('\n');
+    add('fare','Tarifa',fareDetails,'fare');
+    return {original,flights,values,brandedFare:branded,deadline,restriction,baggage,blocks,warnings:[...(!baggage?['Bagagem não informada no retorno do Sabre. Inclua pelo perfil tarifário ou confirme antes do envio.']:[]),...(!flights.length?['Nenhum trecho aéreo foi identificado no texto informado.']:[])]};
+  }
+
+  function composeOrganized(blocks,extras=[]) {
+    return [...(blocks||[]).filter(block=>block.included!==false),...(extras||[])].map(block=>String(block.content||'').trim()).filter(Boolean).join('\n\n');
+  }
+
+  function escapeHtml(value) {
+    return String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+  }
+
+  const COPY_AIRPORT_NAMES=Object.freeze({GRU:'São Paulo',CGH:'São Paulo',VCP:'Campinas',DOH:'Doha',DXB:'Dubai',MIA:'Miami',LAX:'Los Angeles',DFW:'Dallas',JFK:'Nova York',EWR:'Nova York',LHR:'Londres',CDG:'Paris',MAD:'Madri',LIS:'Lisboa',FCO:'Roma',AMS:'Amsterdã',FRA:'Frankfurt'});
+
+  function normalizeAirportNames(value){
+    return String(value||'').replace(/\b([A-Z]{3}) \(\1\)/g,(_match,code)=>COPY_AIRPORT_NAMES[code]?`${COPY_AIRPORT_NAMES[code]} (${code})`:code);
+  }
+
+  function structuredCopyField(value){
+    const text=normalizeAirportNames(String(value??'').replace(/<[^>]*>/g,'')).trim();
+    if(/\*\*|(^|\n)\s*#{1,6}\s|(^|\n)\s*-{3,}\s*($|\n)|\\\s*($|\n)/.test(text))throw new Error('Dados estruturados da cotação contêm formatação Markdown inválida.');
+    return text;
+  }
+
+  function validatedBaggageBlock(block,flights=[]){
+    const content=String(block?.content||''),technical=content.match(/BAG ALLOWANCE\s*-\s*([A-Z]{3})([A-Z]{3})-(\d{2})P\/[A-Z0-9]+\/[^\r\n]*\/(\d{2})\s*$/im);
+    if(!technical)return /BAG ALLOWANCE/i.test(content)?null:{...block,title:structuredCopyField(block.title),content:structuredCopyField(content)};
+    const outbound=splitJourneys(flights)[0],first=outbound[0],last=outbound[outbound.length-1];
+    if(!first||!last||technical[1].toUpperCase()!==first.origin||technical[2].toUpperCase()!==last.destination)return null;
+    const pieces=Number(technical[3]),kilograms=Number(technical[4]);
+    return {...block,title:'Bagagem despachada',content:`${pieces} ${pieces===1?'peça':'peças'} de até ${kilograms} kg por passageiro.`};
+  }
+
+  function copyBlocks(quotation={}){
+    const combined=[...(quotation.blocks||[]),...(quotation.extras||[])],result=[];
+    for(const block of combined){
+      if(block?.included===false||!String(block?.content||'').trim())continue;
+      const safe=/bagagem|baggage/i.test(String(block.title||''))?validatedBaggageBlock(block,quotation.flights||[]):{...block,title:structuredCopyField(block.title),content:structuredCopyField(block.content)};
+      if(safe?.title&&safe?.content)result.push(safe);
+    }
+    return result;
+  }
+
+  function buildQuotationPlainText(quotation){
+    return copyBlocks(quotation).map(block=>`${block.title.toLocaleUpperCase('pt-BR')}\n\n${block.content}`).join('\n\n');
+  }
+
+  function htmlLine(line){
+    const safe=escapeHtml(line);
+    if(/^\d{2}\s+[a-zç.]+\s*•/i.test(line)||/^Total para o cliente:/i.test(line))return `<strong>${safe}</strong>`;
+    const connection=line.match(/^(Conexão em [^:]+:)(.*)$/i);if(connection)return `<strong>${escapeHtml(connection[1])}</strong>${escapeHtml(connection[2])}`;
+    const fare=line.match(/^Tarifa\s+(.*)$/i);if(fare)return `<strong>Tarifa</strong> ${escapeHtml(fare[1])}`;
+    const value=line.match(/^(Tarifa|Taxas|RAV \([^)]*\)): (.*)$/i);if(value)return `<strong>${escapeHtml(value[1])}:</strong> ${escapeHtml(value[2])}`;
+    return safe;
+  }
+
+  function emailHtmlLine(line){
+    const formatted=htmlLine(line);
+    return /^\d{2}\s+[a-zç.]+\s*•/i.test(line)||/\s→\s/.test(line)?`<span style="white-space:nowrap">${formatted}</span>`:formatted;
+  }
+
+  function buildQuotationEmailHtml(quotation){
+    const sections=copyBlocks(quotation).map(block=>{
+      const content=block.content.split('\n').map(emailHtmlLine).join('<br>');
+      return `<div style="margin:0 0 10px"><div style="font-size:16px;margin:0 0 5px;color:#172033"><strong>${escapeHtml(block.title)}</strong></div><p style="margin:0;font-size:14px;line-height:1.4;color:#172033">${content}</p></div>`;
+    });
+    return `<div style="font-family:Arial,sans-serif;font-size:14px;color:#172033;line-height:1.4">${sections.join('<div style="border-top:1px solid #d8dee8;margin:12px 0"></div>')}</div>`;
+  }
+
+  async function writeQuotationClipboard(clipboard,ClipboardItemType,BlobType,quotation){
+    const html=buildQuotationEmailHtml(quotation);
+    if(html.includes('**')||html.includes('\\\\')||/\\(?:<br>|\r?\n|$)/.test(html))throw new Error('A saída HTML contém Markdown indevido.');
+    if(!clipboard?.write||!ClipboardItemType||!BlobType){
+      const text=buildQuotationPlainText(quotation);
+      console.info('[Cotação] ClipboardItem indisponível; gravando formatos:', ['text/plain']);
+      await clipboard.writeText(text);return {format:'plain',text,html,mimeTypes:['text/plain']};
+    }
+    try{
+      const mimeTypes=['text/html'];
+      console.info('[Cotação] ClipboardItem em uso; gravando formatos:',mimeTypes);
+      await clipboard.write([new ClipboardItemType({'text/html':new BlobType([html],{type:'text/html'})})]);
+      return {format:'html',html,mimeTypes};
+    }catch(_error){
+      const text=buildQuotationPlainText(quotation);
+      console.info('[Cotação] Falha no ClipboardItem; fallback gravando formatos:', ['text/plain']);
+      await clipboard.writeText(text);return {format:'plain',text,html,mimeTypes:['text/plain']};
+    }
   }
 
   function canManage() {
@@ -108,6 +362,20 @@
     return orderProfileEntries(company?.profiles, state.profileOrder);
   }
 
+  function normalizeMatch(value) {
+    return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+  }
+
+  function suggestedProfile(company=currentCompany(),brandedFare=state.parsed?.brandedFare) {
+    const branded=normalizeMatch(brandedFare);
+    if(!company||!branded)return null;
+    const candidates=profileEntries(company).filter(({profile})=>{
+      const name=normalizeMatch(profile.name),tokens=name.split(' ').filter(token=>token.length>=4);
+      return tokens.length&&tokens.every(token=>branded.includes(token));
+    });
+    return candidates.length===1?candidates[0]:null;
+  }
+
   function fillAirlineSelect(select, preferredCode) {
     select.replaceChildren();
     airlines().forEach((company) => select.add(new Option(`${company.code} — ${company.name}`, company.code)));
@@ -126,8 +394,29 @@
     if (hasBlock(block.key)) return;
     state.blocks.push(Object.freeze({ ...block }));
     state.blocks.sort((left, right) => (left.type === 'text' ? 0 : 1) - (right.type === 'text' ? 0 : 1));
+    syncOrganizedBaggageFromProfile();
     renderAvailable();
     renderBlocks();
+  }
+
+  function syncOrganizedBaggageFromProfile(){
+    if(!state.organized)return;
+    const profile=[...state.blocks].reverse().find(block=>block.type==='profile'&&block.included!==false&&block.baggageContent);
+    const index=state.organizedBlocks.findIndex(block=>block.type==='baggage'||block.type==='warning'&&/bagagem/i.test(block.title));
+    if(profile){
+      const baggage={key:'organized:baggage',type:'baggage',title:'Bagagem',content:profile.baggageContent,included:true,profileDerived:true};
+      if(index>=0)state.organizedBlocks[index]=baggage;else state.organizedBlocks.push(baggage);
+      return;
+    }
+    if(index>=0&&state.organizedBlocks[index].profileDerived){
+      const original=state.parsed?.blocks?.find(block=>block.type==='baggage'||block.type==='warning'&&/bagagem/i.test(block.title));
+      if(original)state.organizedBlocks[index]={...original};else state.organizedBlocks.splice(index,1);
+    }
+  }
+
+  function toggleBlock(index,included){
+    const block=state.blocks[index];if(!block)return;
+    state.blocks[index]=Object.freeze({...block,included});syncOrganizedBaggageFromProfile();renderBlocks();
   }
 
   function updateBlock(index, content) {
@@ -139,6 +428,7 @@
 
   function removeBlock(index) {
     state.blocks.splice(index, 1);
+    syncOrganizedBaggageFromProfile();
     renderAvailable();
     renderBlocks();
   }
@@ -146,7 +436,6 @@
   function moveBlock(index, offset) {
     const target = index + offset;
     if (target < 0 || target >= state.blocks.length) return;
-    if (state.blocks[index].type !== state.blocks[target].type) return;
     [state.blocks[index], state.blocks[target]] = [state.blocks[target], state.blocks[index]];
     renderBlocks();
   }
@@ -161,6 +450,7 @@
     const entries = profileEntries(company);
     entries.forEach(({ profile, originalIndex, key: profileKey }, index) => {
       const key = selectedBlockKey('profile', profileKey);
+      const suggested=state.suggestedProfileKey===profileKey;
       const row = element('div', 'quote-option');
       const info = element('div', 'quote-option-info');
       info.append(element('strong', '', profile.name), element('span', '', 'Informações destinadas ao cliente disponíveis no perfil.'));
@@ -174,14 +464,15 @@
         down.addEventListener('click', () => moveProfile(index, 1));
         actions.append(up, down);
       }
-      const button = element('button', 'btn secondary', hasBlock(key) ? 'Incluído ✓' : '+ Incluir perfil');
+      const button = element('button', `btn secondary ${hasBlock(key)?'quote-included':''}`.trim(), hasBlock(key) ? 'Incluído ✓' : suggested ? 'Sugerido · + Incluir' : '+ Incluir perfil');
       button.type = 'button';
       button.disabled = hasBlock(key);
       button.addEventListener('click', () => addBlock({
         key,
         type: 'profile',
         title: profile.name,
-        content: profileText(company, profile),
+        content: profileText(company, profile,{excludeBaggage:true}),
+        baggageContent:profileBaggageText(profile),
         sourceIndex: originalIndex,
       }));
       actions.appendChild(button);
@@ -284,43 +575,89 @@
   }
 
   function renderPreview() {
-    const output = composeQuotation(elements.source.value, state.blocks);
+    const source=elements.source.value;
+    elements.originalOutput.textContent=source||'Cole o texto original do GDS.';
+    elements.originalOutput.classList.toggle('quote-preview-placeholder',!source);
+    const output = state.organized ? composeOrganized(state.organizedBlocks,state.blocks) : composeQuotation(source,state.blocks);
     elements.output.textContent = output || 'Cole o texto original do GDS e inclua os blocos desejados.';
     elements.output.classList.toggle('quote-preview-placeholder', !output);
-    elements.count.textContent = `${state.blocks.length} ${state.blocks.length === 1 ? 'bloco' : 'blocos'}`;
+    const included=(state.organized?state.organizedBlocks.filter(block=>block.included!==false).length:0)+state.blocks.filter(block=>block.included!==false).length;
+    elements.count.textContent = `${included} ${included === 1 ? 'bloco incluído' : 'blocos incluídos'}`;
     elements.copy.disabled = !output;
+    elements.copyEmail.disabled=!output;
+    renderWarnings();
+  }
+
+  function renderWarnings(){
+    elements.warnings.replaceChildren();
+    if(!state.parsed)return;
+    const profileHasBaggage=state.blocks.some(block=>block.type==='profile'&&block.included!==false&&/BAGAGEM|BAGGAGE/i.test(block.content));
+    state.parsed.warnings.filter(warning=>!warning.startsWith('Bagagem não informada')).forEach(warning=>elements.warnings.appendChild(element('div','quote-internal-warning',warning)));
+  }
+
+  function updateOrganizedBlock(index,changes){
+    if(!state.organizedBlocks[index])return;
+    state.organizedBlocks[index]={...state.organizedBlocks[index],...changes};renderPreview();
+  }
+
+  function removeOrganizedBlock(index){state.organizedBlocks.splice(index,1);renderBlocks()}
+  function moveOrganizedBlock(index,offset){const target=index+offset;if(target<0||target>=state.organizedBlocks.length)return;[state.organizedBlocks[index],state.organizedBlocks[target]]=[state.organizedBlocks[target],state.organizedBlocks[index]];renderBlocks()}
+
+  function blockCard(block,index,organized){
+    const card = element('article', `quote-block ${block.type==='warning'?'quote-block-warning':''}`.trim());
+    const head = element('div', 'quote-block-head');
+    const title = element('div', 'quote-block-title');
+    const icon={flight:'✈',values:'▣',fare:'ⓘ',baggage:'▤',warning:'⚠',rules:'ⓘ'}[block.type]||'•';
+    title.append(element('span', 'quote-block-icon', icon),element('span', 'quote-block-type', organized?'Organizado':block.type === 'profile' ? 'Perfil' : 'Texto'),document.createTextNode(block.title));
+    const actions = element('div', 'quote-block-actions');
+    const includeLabel=element('label','quote-include-toggle');
+    const include=document.createElement('input');include.type='checkbox';include.checked=block.included!==false;include.setAttribute('aria-label',`Incluir ${block.title} na cópia final`);
+    include.addEventListener('change',()=>organized?updateOrganizedBlock(index,{included:include.checked}):toggleBlock(index,include.checked));includeLabel.append(include,document.createTextNode(' Incluir'));
+    const up = element('button', 'quote-icon-button', '↑');up.type='button';up.title='Mover para cima';up.disabled=index===0;up.addEventListener('click',()=>organized?moveOrganizedBlock(index,-1):moveBlock(index,-1));
+    const down = element('button', 'quote-icon-button', '↓');down.type='button';down.title='Mover para baixo';down.disabled=organized?index===state.organizedBlocks.length-1:index===state.blocks.length-1;down.addEventListener('click',()=>organized?moveOrganizedBlock(index,1):moveBlock(index,1));
+    const edit=element('button','quote-icon-button','✎ Editar');edit.type='button';
+    const menu=document.createElement('details');menu.className='quote-block-menu';
+    const menuButton=document.createElement('summary');menuButton.className='quote-icon-button';menuButton.textContent='⋯';menuButton.setAttribute('aria-label',`Mais ações para ${block.title}`);
+    const menuBody=element('div','quote-block-menu-body');
+    const remove = element('button', 'quote-menu-remove', 'Remover bloco');remove.type='button';remove.addEventListener('click',()=>organized?removeOrganizedBlock(index):removeBlock(index));
+    menuBody.append(includeLabel,remove);menu.append(menuButton,menuBody);
+    actions.append(up,down,edit,menu);head.append(title,actions);
+    const content=element('pre','quote-block-content',block.content);
+    const textarea=document.createElement('textarea');textarea.className='hidden';textarea.value=block.content;textarea.maxLength=12000;textarea.setAttribute('aria-label',`Conteúdo do bloco ${block.title}`);textarea.addEventListener('input',()=>{content.textContent=textarea.value;organized?updateOrganizedBlock(index,{content:textarea.value}):updateBlock(index,textarea.value)});
+    edit.addEventListener('click',()=>{const opening=textarea.classList.contains('hidden');textarea.classList.toggle('hidden',!opening);content.classList.toggle('hidden',opening);edit.textContent=opening?'Concluir':'✎ Editar';if(opening)textarea.focus()});
+    card.append(head,content,textarea);return card;
   }
 
   function renderBlocks() {
     elements.blocks.replaceChildren();
-    state.blocks.forEach((block, index) => {
-      const card = element('article', 'quote-block');
-      const head = element('div', 'quote-block-head');
-      const title = element('div', 'quote-block-title');
-      title.append(
-        element('span', 'quote-block-type', block.type === 'profile' ? 'Perfil' : 'Texto'),
-        document.createTextNode(block.title),
-      );
-      const actions = element('div', 'quote-block-actions');
-      const up = element('button', 'quote-icon-button', '↑');
-      up.type = 'button'; up.title = 'Mover para cima'; up.disabled = index === 0 || state.blocks[index - 1]?.type !== block.type;
-      up.addEventListener('click', () => moveBlock(index, -1));
-      const down = element('button', 'quote-icon-button', '↓');
-      down.type = 'button'; down.title = 'Mover para baixo'; down.disabled = index === state.blocks.length - 1 || state.blocks[index + 1]?.type !== block.type;
-      down.addEventListener('click', () => moveBlock(index, 1));
-      const remove = element('button', 'quote-icon-button', 'Remover');
-      remove.type = 'button'; remove.addEventListener('click', () => removeBlock(index));
-      actions.append(up, down, remove);
-      head.append(title, actions);
-      const textarea = document.createElement('textarea');
-      textarea.value = block.content;
-      textarea.maxLength = 6000;
-      textarea.setAttribute('aria-label', `Conteúdo do bloco ${block.title}`);
-      textarea.addEventListener('input', () => updateBlock(index, textarea.value));
-      card.append(head, textarea);
-      elements.blocks.appendChild(card);
-    });
+    const profileHasBaggage=state.blocks.some(block=>block.type==='profile'&&block.included!==false&&/BAGAGEM|BAGGAGE/i.test(block.content));
+    if(state.organized)state.organizedBlocks.forEach((block,index)=>{if(!(block.type==='warning'&&profileHasBaggage))elements.blocks.appendChild(blockCard(block,index,true))});
+    state.blocks.forEach((block,index)=>elements.blocks.appendChild(blockCard(block,index,false)));
     renderPreview();
+  }
+
+  function setPreviewTab(tab){
+    state.activePreview=tab;
+    elements.tabOriginal.classList.toggle('active',tab==='original');elements.tabOriginal.setAttribute('aria-selected',String(tab==='original'));
+    elements.tabOrganized.classList.toggle('active',tab==='organized');elements.tabOrganized.setAttribute('aria-selected',String(tab==='organized'));
+    elements.originalPanel.classList.toggle('hidden',tab!=='original');elements.organizedPanel.classList.toggle('hidden',tab!=='organized');
+  }
+
+  function organizeQuotation(){
+    const source=elements.source.value;
+    if(!source.trim()){setMessage('Cole uma cotação do Sabre antes de organizar.','error');elements.source.focus();return}
+    if(!elements.gds.value){elements.gds.value='Sabre'}
+    if(elements.gds.value!=='Sabre'){setMessage('Nesta etapa, a organização automática está disponível apenas para o Sabre.','error');return}
+    if(state.organized&&state.sourceAtOrganize!==source&&!global.confirm('Reorganizar substituirá as edições manuais dos blocos organizados. Continuar?'))return;
+    try{
+      const parsed=parseSabreQuotation(source);state.parsed=parsed;state.organizedBlocks=parsed.blocks.map(block=>({...block}));state.organized=true;state.sourceAtOrganize=source;syncOrganizedBaggageFromProfile();
+      const suggestion=suggestedProfile(currentCompany(),parsed.brandedFare);state.suggestedProfileKey=suggestion?.key||'';
+      renderAvailable();renderBlocks();setPreviewTab('organized');
+      setMessage(parsed.flights.length||parsed.values.length?'Cotação organizada. Revise os blocos antes de copiar.':'Não foi possível identificar uma cotação completa. O texto original foi preservado.',parsed.flights.length||parsed.values.length?'success':'error');
+    }catch(_error){
+      state.organized=false;state.organizedBlocks=[];state.parsed=null;setPreviewTab('original');
+      setMessage('Não foi possível organizar esta cotação. O texto original foi preservado para nova tentativa.','error');
+    }
   }
 
   async function loadTexts() {
@@ -354,13 +691,14 @@
   async function changeAirline(event) {
     const nextCode = event.currentTarget.value;
     if (nextCode === state.airlineCode) return;
-    if (state.blocks.length && !global.confirm('Trocar a companhia removerá os perfis e textos já incluídos. Continuar?')) {
+    if ((state.blocks.length||state.organizedBlocks.length) && !global.confirm('Trocar a companhia removerá os blocos, perfis e textos já incluídos. Continuar?')) {
       event.currentTarget.value = state.airlineCode;
       return;
     }
     state.generation++;
     state.airlineCode = nextCode;
     state.blocks = [];
+    state.organizedBlocks=[];state.organized=false;state.sourceAtOrganize='';state.parsed=null;state.suggestedProfileKey='';
     state.profileOrder = [];
     state.profileOrderId = null;
     state.loadingProfileOrder = false;
@@ -372,25 +710,48 @@
     await Promise.all([loadTexts(), loadProfileOrder()]);
   }
 
+  async function handleSourceInput(){
+    renderPreview();
+    const detected=detectAirlineCode(elements.source.value);
+    if(!detected||detected===state.airlineCode||!airlines().some(company=>company.code===detected))return;
+    elements.airline.value=detected;
+    await changeAirline({currentTarget:elements.airline});
+  }
+
+  function currentCopyQuotation(){
+    if(state.organized)return {blocks:state.organizedBlocks,extras:state.blocks,flights:state.parsed?.flights||[]};
+    return {blocks:[{title:'Cotação',content:composeQuotation(elements.source.value,state.blocks),included:true}],extras:[],flights:[]};
+  }
+
   async function copyQuotation() {
-    const text = composeQuotation(elements.source.value, state.blocks);
+    const text = buildQuotationPlainText(currentCopyQuotation());
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      setMessage('Cotação copiada.', 'success');
+      setMessage('Texto simples copiado.', 'success');
     } catch (_error) {
       setMessage('Não foi possível copiar automaticamente. Selecione a prévia e copie manualmente.', 'error');
     }
   }
 
+  async function copyQuotationEmail(){
+    const quotation=currentCopyQuotation();
+    try{
+      const result=await writeQuotationClipboard(navigator.clipboard,typeof ClipboardItem==='undefined'?null:ClipboardItem,typeof Blob==='undefined'?null:Blob,quotation);
+      setMessage(result.format==='html'?'Cotação formatada copiada para e-mail.':'Seu navegador não permitiu a cópia formatada. A cotação foi copiada como texto simples.','success');
+    }catch(_error){setMessage('Não foi possível copiar automaticamente.','error')}
+  }
+
   function clearQuotation() {
-    const hasContent = Boolean(elements.source.value || state.blocks.length);
+    const hasContent = Boolean(elements.source.value || state.blocks.length || state.organizedBlocks.length);
     if (hasContent && !global.confirm('Limpar o texto do GDS e todos os blocos incluídos?')) return;
     elements.source.value = '';
     elements.gds.value = '';
     state.blocks = [];
+    state.organizedBlocks=[];state.organized=false;state.sourceAtOrganize='';state.parsed=null;state.suggestedProfileKey='';
     renderAvailable();
     renderBlocks();
+    setPreviewTab('original');
     setMessage('');
     elements.source.focus();
   }
@@ -413,6 +774,7 @@
 
   function cancelManagerEdit() {
     state.editingTextId = null;
+    state.organizedBlocks=[];state.organized=false;state.sourceAtOrganize='';state.activePreview='original';state.suggestedProfileKey='';state.parsed=null;
     if (!elements.managerForm) return;
     elements.managerForm.reset();
     elements.managerAirline.value = state.airlineCode || elements.airline.value;
@@ -569,9 +931,11 @@
     elements.texts.replaceChildren();
     elements.profiles.replaceChildren();
     elements.output.textContent = 'Cole o texto original do GDS e inclua os blocos desejados.';
+    elements.originalOutput.textContent='Cole o texto original do GDS.';
     elements.output.classList.add('quote-preview-placeholder');
     elements.manager.classList.add('hidden');
     elements.builder.classList.remove('hidden');
+    setPreviewTab('original');
     setMessage('');
     cancelManagerEdit();
   }
@@ -590,6 +954,7 @@
       state.texts = [];
       state.profileOrder = [];
       state.profileOrderId = null;
+      state.organizedBlocks=[];state.organized=false;state.sourceAtOrganize='';state.parsed=null;state.suggestedProfileKey='';
       state.airlineCode = elements.airline.value || airlines()[0]?.code || '';
       elements.source.value = '';
       elements.gds.value = '';
@@ -615,9 +980,17 @@
       profiles: document.getElementById('quotationProfiles'),
       texts: document.getElementById('quotationTexts'),
       output: document.getElementById('quotationPreview'),
+      originalOutput:document.getElementById('quotationOriginalPreview'),
+      originalPanel:document.getElementById('quotationOriginalPanel'),
+      organizedPanel:document.getElementById('quotationOrganizedPanel'),
+      tabOriginal:document.getElementById('quotationTabOriginal'),
+      tabOrganized:document.getElementById('quotationTabOrganized'),
       blocks: document.getElementById('quotationBlocks'),
+      warnings:document.getElementById('quotationWarnings'),
       count: document.getElementById('quotationBlockCount'),
       copy: document.getElementById('quotationCopy'),
+      copyEmail:document.getElementById('quotationCopyEmail'),
+      organize:document.getElementById('quotationOrganize'),
       clear: document.getElementById('quotationClear'),
       message: document.getElementById('quotationMessage'),
       managerForm: document.getElementById('quotationManagerForm'),
@@ -635,8 +1008,12 @@
     fillAirlineSelect(elements.managerAirline);
     state.airlineCode = elements.airline.value;
     elements.airline.addEventListener('change', changeAirline);
-    elements.source.addEventListener('input', renderPreview);
+    elements.source.addEventListener('input',handleSourceInput);
     elements.copy.addEventListener('click', copyQuotation);
+    elements.copyEmail.addEventListener('click',copyQuotationEmail);
+    elements.organize.addEventListener('click',organizeQuotation);
+    elements.tabOriginal.addEventListener('click',()=>setPreviewTab('original'));
+    elements.tabOrganized.addEventListener('click',()=>setPreviewTab('organized'));
     elements.clear.addEventListener('click', clearQuotation);
     elements.manage.addEventListener('click', showManager);
     elements.managerClose.addEventListener('click', hideManager);
@@ -650,9 +1027,10 @@
     });
     renderBlocks();
     renderAvailable();
+    setPreviewTab('original');
   }
 
-  global.QuotationBuilderCore = Object.freeze({ PROFILE_FIELD_LABELS, profileText, composeQuotation, orderProfileEntries });
+  global.QuotationBuilderCore = Object.freeze({ PROFILE_FIELD_LABELS, profileText,profileBaggageText, composeQuotation, orderProfileEntries,parseSabreFlight,detectAirlineCode,parseSabreQuotation,parsePassengerValues,connectionMinutes,splitJourneys,roundMoney,composeOrganized,escapeHtml,suggestedProfile,normalizeAirportNames,buildQuotationPlainText,buildQuotationEmailHtml,writeQuotationClipboard });
   global.QuotationBuilder = Object.freeze({ init, open, reset });
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
