@@ -108,6 +108,7 @@
       newButton: document.getElementById('accessNewButton'),
       refreshButton: document.getElementById('accessRefreshButton'),
       search: document.getElementById('accessSearch'),
+      count: document.getElementById('accessCount'),
       status: document.getElementById('accessStatus'),
       list: document.getElementById('accessList'),
       empty: document.getElementById('accessEmpty'),
@@ -231,6 +232,7 @@
   }
 
   function render() {
+    if (elements.count) elements.count.textContent = `${state.items.length} ${state.items.length === 1 ? 'acesso' : 'acessos'}`;
     elements.list.replaceChildren();
     const filtered = state.query
       ? state.items.filter((item) => item.title.toLocaleLowerCase('pt-BR').includes(state.query))
@@ -285,9 +287,8 @@
       name.appendChild(note);
     }
 
-    const agency = detailCell('accesses-agency', 'Agência', item.agencyId || '');
+    const agency = detailCell('accesses-agency', 'Agência', item.agencyId || '—');
     if (item.agencyId) agency.appendChild(copyButton('agência', () => item.agencyId));
-    else agency.hidden = true;
 
     const username = detailCell('accesses-username', 'Usuário', item.username);
     username.appendChild(copyButton('usuário', () => item.username));
@@ -584,6 +585,7 @@
     state.draggedId = null;
     state.deleteId = null;
     elements.search.value = '';
+    if (elements.count) elements.count.textContent = '0 acessos';
     elements.list.replaceChildren();
     elements.empty.classList.remove('hidden');
     elements.refreshButton.disabled = false;
@@ -601,6 +603,7 @@
     state.draggedId = null;
     state.deleteId = null;
     clearRevealed();
+    if (elements.count) elements.count.textContent = '0 acessos';
     elements.list.replaceChildren();
     elements.empty.classList.remove('hidden');
     elements.refreshButton.disabled = false;

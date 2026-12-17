@@ -59,7 +59,7 @@ class FakeElement {
 }
 
 const ids = [
-  'accessNewButton', 'accessRefreshButton', 'accessSearch', 'accessStatus',
+  'accessNewButton', 'accessRefreshButton', 'accessSearch', 'accessCount', 'accessStatus',
   'accessList', 'accessEmpty', 'accessFormDialog', 'accessForm',
   'accessFormTitle', 'accessCredentialId', 'accessTitle', 'accessPortalUrl',
   'accessAgencyId', 'accessUsername', 'accessPassword', 'accessNotes',
