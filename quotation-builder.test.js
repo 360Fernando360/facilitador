@@ -142,6 +142,7 @@ OPERATED BY LATAM AIRLINES BRASIL
 4 LA8071L 15APR 4 FRAGRU SS1 2130 0435 16APR 5 /DCLA /E
 01APR DATA DE PARTIDA-----ÚLTIMO DIA PARA COMPRA 20DEC/10:00
 1- USD1612.00 BRL9299.78 BRL1716.00 XT BRL11015.78 ADT
+XT 68.61 BR 650.98 DU 66.85 IT 22.14 VT 40.42 HB 10.75 MJ 92.29 JD 25.49 QV 3.91 OG 67.79 DE 297.16 RA 369.61 OY
 TOTAL:BRL11015.78
 RATE USED 1USD-5.7691BRL
 VALIDATING CARRIER - JJ PER GSA AGREEMENT WITH LA
@@ -250,6 +251,24 @@ test('organiza Sabre multitrecho e normaliza validating carrier JJ para LA',()=>
   assertEquals(QuotationBuilderCore.detectAirlineCode(sabreMultiCity),'LA','JJ deve selecionar o cadastro internacional da LATAM.');
   assertEquals(parsed.values[0].fare,9299.78,'Deve ler a tarifa equivalente em reais.');
   assertEquals(parsed.values[0].taxes,1716,'Deve ler as taxas XT do Sabre.');
+  assertEquals(parsed.values[0].du,650.98,'Deve identificar a taxa DU da LATAM.');
+  assertEquals(parsed.values[0].rav,0,'A taxa DU da LATAM deve substituir a RAV.');
+  assertEquals(parsed.values[0].total,11015.78,'Com DU, o total não deve acrescentar RAV às taxas do GDS.');
+  const valuesBlock=parsed.blocks.find(block=>block.key==='organized:values:ADT');
+  assert(valuesBlock.content.includes('Taxas: R$ 1.065,02'),'As demais taxas devem ser exibidas sem duplicar a DU.');
+  assert(valuesBlock.content.includes('Taxa DU: R$ 650,98'),'A DU deve aparecer no lugar da RAV.');
+  assert(!valuesBlock.content.includes('RAV'),'A cotação LATAM com DU não deve cobrar RAV.');
+});
+
+test('mantém RAV na LATAM quando não houver taxa DU e ignora DU em outra companhia',()=>{
+  const latamWithoutDu=QuotationBuilderCore.parseSabreQuotation(`1 LA8072L 01APR 4 GRUMXP SS1 1750 1015 02APR 5 /DCLA /E
+USD100.00 BRL576.91 BRL100.00 XT BRL676.91 ADT`);
+  assertEquals(latamWithoutDu.values[0].rav,40.38,'LATAM sem DU deve manter a RAV padrão.');
+  const otherAirline=QuotationBuilderCore.parseSabreQuotation(`1 AA 930V 01APR 4 GRUMIA SS1 2125 0500 02APR 5 /DCAA /E
+USD100.00 BRL576.91 BRL100.00 XT BRL676.91 ADT
+50.00 DU`);
+  assertEquals(otherAirline.values[0].rav,40.38,'DU de outra companhia não deve substituir a RAV.');
+  assertEquals(otherAirline.values[0].du,undefined,'A regra DU deve ser exclusiva da LATAM.');
 });
 
 test('organiza Sabre multitrecho Europa e Ásia com fusos corretos',()=>{
@@ -411,6 +430,15 @@ test('gera texto simples e HTML seguro sem controles',()=>{
   assert(!html.includes('<script>')&&!html.includes('<img')&&!html.includes('onerror'),'HTML não pode criar elementos executáveis a partir do conteúdo colado.');
   assert(!/button|textarea|checkbox/i.test(html),'A cópia não deve conter controles de edição.');
   assert(html.includes('font-family:Arial'),'O HTML para e-mail deve usar estrutura inline legível em Outlook e Gmail.');
+});
+
+test('gera HTML de e-mail compacto sem perder legibilidade',()=>{
+  const quotation={blocks:[{title:'Ida',content:'08 fev. • QR 774 • Classe V | GRU 01h10 → DOH 20h40\nConexão em Doha: 4h50',included:true},{title:'Valores por adulto',content:'Tarifa: USD 2.074,00 / R$ 12.001,82',included:true}],flights:[]};
+  const html=QuotationBuilderCore.buildQuotationEmailHtml(quotation);
+  assert(html.includes('line-height:1.25'),'O corpo do e-mail deve usar entrelinha compacta e legível.');
+  assert(html.includes('margin:0 0 4px'),'Cada bloco deve ter margem inferior compacta.');
+  assert(html.includes('margin:6px 0'),'O separador entre blocos deve ocupar pouco espaço vertical.');
+  assert(!html.includes('margin:12px 0')&&!html.includes('line-height:1.4'),'O gerador não deve recuperar o espaçamento amplo anterior.');
 });
 
 test('saídas de cópia não contêm Markdown ou barras finais',()=>{

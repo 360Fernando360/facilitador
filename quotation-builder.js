@@ -210,8 +210,8 @@
   }
 
   function parsePassengerValues(source) {
-    const values=[];
-    for(const line of String(source||'').split(/\r?\n/)){
+    const text=String(source||''),values=[];
+    for(const line of text.split(/\r?\n/)){
       const sourceType=(line.match(/(ADT|CHD|CNN|INF)\s*$/i)||line.match(/\b(ADT|CHD|CNN|INF)\b/i))?.[1]?.toUpperCase();
       if(!sourceType)continue;
       const type=sourceType==='CNN'?'CHD':sourceType;
@@ -222,6 +222,16 @@
       const fare=roundMoney(amounts[0]),taxes=roundMoney(parsedTax),rav=roundMoney(fare*.07),total=roundMoney(fare+taxes+rav);
       const originalFare=original?Number(original[2].replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.')):null;
       values.push({type,fare,taxes,rav,total,originalCurrency:original?.[1]?.toUpperCase()||'',originalFare:Number.isFinite(originalFare)?roundMoney(originalFare):null});
+    }
+    if(detectAirlineCode(text)==='LA'){
+      const duAmounts=[...text.matchAll(/(?:\bBRL\s*)?([\d.,]+)\s*-?\s*DU\b/gi)].map(match=>Number(match[1].replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.'))).filter(Number.isFinite);
+      if(values.length===1||duAmounts.length>=values.length)values.forEach((value,index)=>{
+        const du=roundMoney(duAmounts[index]);
+        if(!Number.isFinite(du)||du<=0||du>value.taxes)return;
+        value.du=du;
+        value.rav=0;
+        value.total=roundMoney(value.fare+value.taxes);
+      });
     }
     return values;
   }
@@ -291,6 +301,7 @@
 
   function passengerValueText(value) {
     const fare=value.originalCurrency&&value.originalFare!==null?`${originalMoney(value.originalCurrency,value.originalFare)} / ${money(value.fare)}`:money(value.fare);
+    if(value.du)return `Tarifa: ${fare}\nTaxas: ${money(roundMoney(value.taxes-value.du))}\nTaxa DU: ${money(value.du)}\nTotal para o cliente: ${money(value.total)}`;
     return `Tarifa: ${fare}\nTaxas: ${money(value.taxes)}\nRAV (7% sobre a tarifa): ${money(value.rav)}\nTotal para o cliente: ${money(value.total)}`;
   }
 
@@ -384,7 +395,7 @@
     if(/^\d{2}\s+[a-zç.]+\s*•/i.test(line)||/^Total para o cliente:/i.test(line))return `<strong>${safe}</strong>`;
     const connection=line.match(/^(Conexão em [^:]+:)(.*)$/i);if(connection)return `<strong>${escapeHtml(connection[1])}</strong>${escapeHtml(connection[2])}`;
     const fare=line.match(/^Tarifa\s+(.*)$/i);if(fare)return `<strong>Tarifa</strong> ${escapeHtml(fare[1])}`;
-    const value=line.match(/^(Tarifa|Taxas|RAV \([^)]*\)): (.*)$/i);if(value)return `<strong>${escapeHtml(value[1])}:</strong> ${escapeHtml(value[2])}`;
+    const value=line.match(/^(Tarifa|Taxas|Taxa DU|RAV \([^)]*\)): (.*)$/i);if(value)return `<strong>${escapeHtml(value[1])}:</strong> ${escapeHtml(value[2])}`;
     return safe;
   }
 
@@ -396,9 +407,9 @@
   function buildQuotationEmailHtml(quotation){
     const sections=copyBlocks(quotation).map(block=>{
       const content=block.content.split('\n').map(emailHtmlLine).join('<br>');
-      return `<div style="margin:0 0 10px"><div style="font-size:16px;margin:0 0 5px;color:#172033"><strong>${escapeHtml(block.title)}</strong></div><p style="margin:0;font-size:14px;line-height:1.4;color:#172033">${content}</p></div>`;
+      return `<div style="margin:0 0 4px"><div style="font-size:15px;line-height:1.2;margin:0 0 2px;color:#172033"><strong>${escapeHtml(block.title)}</strong></div><p style="margin:0;font-size:14px;line-height:1.25;color:#172033">${content}</p></div>`;
     });
-    return `<div style="font-family:Arial,sans-serif;font-size:14px;color:#172033;line-height:1.4">${sections.join('<div style="border-top:1px solid #d8dee8;margin:12px 0"></div>')}</div>`;
+    return `<div style="font-family:Arial,sans-serif;font-size:14px;color:#172033;line-height:1.25">${sections.join('<div style="border-top:1px solid #d8dee8;margin:6px 0"></div>')}</div>`;
   }
 
   async function writeQuotationClipboard(clipboard,ClipboardItemType,BlobType,quotation){
